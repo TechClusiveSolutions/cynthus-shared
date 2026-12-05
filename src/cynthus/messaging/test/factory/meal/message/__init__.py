@@ -1,3 +1,4 @@
+from .plan_signals import MealPlanSignalFactory
 from .suggestion_accepted_message import MealSuggestionAcceptedMessageFactory
 from .suggestion_accepted_payload import MealSuggestionAcceptedPayloadFactory
 from .suggestion_generated_message import MealSuggestionGeneratedMessageFactory
