@@ -22,7 +22,7 @@ The classes that describe the things in Cynthus: who a user is, what a tenant an
 - `cynthus.core.system`: `System` (fixed identity and the version), `Tenant`, `TenantType`, `Workspace`, `BillingAccount`
 - `cynthus.core.service`: `Service`, `ServiceDomain`, and one identity per service: `InventoryService`, `ProfileService`, `ShoppingService`, `LogisticsService`, `RecipeService`
 - `cynthus.core.resource`: `Resource`, `WorkspaceResource`, `Item`, `Place`, `Engagement`, `Attendee`, `StorageLocation`, `StorageShelf`, `ShelfFillOrder` and the join records
-- `cynthus.core.event`: `Event`, `UserEvent`, `SystemEvent`, `EventRequest`, `EventRequestResponse` and its decision classes
+- `cynthus.core.event`: `Event`, `UserEvent`, `SystemEvent`, `SignalEvent` ([guide](event/signal_event.md)), `EventHooks` ([guide](event/event_hooks.md)), `EventRequest`, `EventRequestResponse` and its decision classes, and the decision events `EventRequestDecisionEvent` (with `deciding`) and its four answer subclasses ([guide](../messaging/component/decision/events.md))
 
 ---
 
@@ -70,9 +70,9 @@ An `Engagement` is a gathering planned in a workspace: a time period (`starts_at
 
 ## Events
 
-An `Event` is an action (`EventAction`) taken on a `Resource` in a tenant and workspace, with a `correlation_id`, the time it `occurred_on`, free-form `data` and the `service_id` that recorded it. A `UserEvent` adds the `user`; a `SystemEvent` carries the `System`. An `EventRequest` asks for an event to be allowed (the requestor is a `User` or the `System`). It has an `id_` and may name the request it answers (`in_reply_to`), so an approval points at the request for access it approves.
+An `Event` is an action (`EventAction`) taken on a `Resource` in a tenant and workspace, with a `correlation_id`, the time it `occurred_on`, free-form `data` and the `service_id` that recorded it. A `UserEvent` adds the `user`; a `SystemEvent` carries the `System`. An `EventRequest` asks for an event to be allowed (the event is an `Event` or a `SignalEvent`; the requestor is a `User`, the `System` or a user id, and `requestor_id` is its id). It has an `id_` and may name the request it answers (`in_reply_to`), so an approval points at the request for access it approves.
 
-An `EventRequestResponse` keeps the **decisions** made on a request (ADR-013). Decisions are only added, never changed: `decision` is the latest and `in_effect` says whether the request has taken effect. A decision has an `answer` (`approved`, `approved_conditionally`, `denied`, `denied_conditionally`), an `answer_reason` that says why the answer is what it is (`EventRequestAnswerReason`: `permitted`, `approval_required`, `approval_granted`, `approval_denied`, `insufficient_privileges`, `expired`, or a reason of a service's own such as `payment_method_linked`), the service that decided, and its **conditions**.
+An `EventRequestResponse` keeps the **decisions** made on a request (ADR-013). Decisions are only added, never changed: `decision` is the latest and `in_effect` says whether the request has taken effect. A decision has an `answer` (`approved`, `approved_conditionally`, `denied`, `denied_conditionally`), an `answer_reason` that says why the answer is what it is (`EventRequestAnswerReason`: `permitted`, `access_permitted`, `approval_required`, `approval_granted`, `approval_denied`, `insufficient_privileges`, `expired`, or a reason of a service's own such as `payment_method_linked`), the service that decided, and its **conditions**.
 
 A `DecisionCondition` is what a conditional answer waits for. Its `condition` is the answer reason a reply must carry, and the test is an exact match: `reply.answer_reason == condition.condition`. `response.settle(reply_decision)` answers the open conditions: a matching reply satisfies the condition, a reply that denies fails it, any other leaves it open. A condition may have an `expires_at`; `response.expire(now)` expires the open ones that are due and adds a decision that denies the request with the answer reason `expired`, so expiry is recorded, not silent.
 

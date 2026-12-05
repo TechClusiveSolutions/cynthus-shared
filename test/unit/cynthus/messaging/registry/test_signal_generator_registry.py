@@ -199,6 +199,63 @@ class TestSignalFor:
             SignalGeneratorRegistry([Shelf]).signal_for('NopeEvent')
 
 
+class TestContractFor:
+    def test_by_name_returns_the_registered_contract(self):
+        registry = SignalGeneratorRegistry([Shelf, Location])
+
+        assert registry.contract_for('InventoryShelfCreatedEvent') is SHELF_CONTRACT
+        assert registry.contract_for('InventoryLocationCreatedEvent') is LOCATION_CONTRACT
+
+    def test_by_instance(self, make_event):
+        event = make_event(InventoryLocationCreatedEvent, {'location_id': 'l', 'name': 'n', 'type': 'ambient'})
+
+        assert SignalGeneratorRegistry([Location]).contract_for(event) is LOCATION_CONTRACT
+
+    def test_by_instance_and_by_name_agree(self, make_event):
+        event = make_event(InventoryShelfCreatedEvent, {'shelf_id': 's', 'location_id': 'l', 'name': 'n'})
+        registry = SignalGeneratorRegistry([Shelf])
+
+        assert registry.contract_for(event) is registry.contract_for('InventoryShelfCreatedEvent')
+
+    def test_agrees_with_signal_for(self):
+        registry = SignalGeneratorRegistry([Shelf, Location])
+
+        assert registry.contract_for('InventoryShelfCreatedEvent').signal is registry.signal_for('InventoryShelfCreatedEvent')
+
+    def test_unknown_name(self):
+        with pytest.raises(UnknownEventError, match='NopeEvent'):
+            SignalGeneratorRegistry([Shelf]).contract_for('NopeEvent')
+
+    def test_unknown_instance_names_the_event_class(self, make_event):
+        with pytest.raises(UnknownEventError, match='InventoryEvent'):
+            SignalGeneratorRegistry([Shelf]).contract_for(make_event(InventoryEvent, {}))
+
+    def test_subclass_of_a_registered_event_is_not_matched(self, make_event):
+        class ChildEvent(InventoryShelfCreatedEvent):
+            pass
+
+        event = make_event(ChildEvent, {'shelf_id': 's', 'location_id': 'l', 'name': 'n'})
+
+        with pytest.raises(UnknownEventError):
+            SignalGeneratorRegistry([Shelf]).contract_for(event)
+
+    @pytest.mark.parametrize('name', ['', 'inventoryshelfcreatedevent'])
+    def test_empty_and_wrong_case_names_are_a_miss(self, name):
+        with pytest.raises(UnknownEventError):
+            SignalGeneratorRegistry([Shelf]).contract_for(name)
+
+    def test_empty_registry(self):
+        with pytest.raises(UnknownEventError):
+            SignalGeneratorRegistry([]).contract_for('InventoryShelfCreatedEvent')
+
+    def test_miss_is_a_lookup_error(self):
+        with pytest.raises(LookupError):
+            SignalGeneratorRegistry([]).contract_for('AnyEvent')
+
+    def test_default_registry(self):
+        assert SignalGeneratorRegistry.default().contract_for('InventoryShelfCreatedEvent') is SHELF_CONTRACT
+
+
 class TestEventNameFor:
     def test_reverse_lookup(self):
         registry = SignalGeneratorRegistry([Shelf, Location])
@@ -222,11 +279,19 @@ class TestDefault:
         assert _resolved(registry.generator_for('InventoryShelfCreatedEvent')) is Shelf
         assert _resolved(registry.generator_for('InventoryLocationCreatedEvent')) is Location
 
-    def test_has_the_contracts_of_both_generators(self):
+    def test_has_the_contracts_of_all_the_generators(self):
         registry = SignalGeneratorRegistry.default()
 
-        assert set(registry.contracts()) == set(Shelf.contracts) | set(Location.contracts)
-        assert len(registry) == 6
+        from cynthus.messaging.component.decision.generator import DecisionSignalGenerator
+        from cynthus.messaging.component.partner.generator import PartnerSignalGenerator
+
+        expected = (
+            set(Shelf.contracts) | set(Location.contracts)
+            | set(PartnerSignalGenerator.contracts) | set(DecisionSignalGenerator.contracts)
+        )
+
+        assert set(registry.contracts()) == expected
+        assert len(registry) == 12
 
     def test_signals_and_reverse_lookup(self):
         registry = SignalGeneratorRegistry.default()
@@ -327,3 +392,46 @@ class TestContainer:
     def test_event_name_for_a_non_signal(self):
         with pytest.raises(UnknownEventError):
             SignalGeneratorRegistry([Shelf]).event_name_for([])
+
+
+class TestSignalEvents:
+    """The lookups take a ``SignalEvent`` as well as an ``Event`` (the partner generator is in the default registry)."""
+
+    @staticmethod
+    def _signal_event(event_class, data):
+        from uuid import uuid4
+
+        from cynthus.core.event import EventAction
+
+        return event_class(
+            tenant_id=uuid4(), workspace_id=uuid4(), actor_id=uuid4(), action=EventAction.RETRIEVED, data=data,
+        )
+
+    def test_default_registry_finds_the_partner_contracts_by_event(self):
+        from cynthus.core.event import PartnerServiceListRequestedEvent, PartnerServiceListRespondedEvent
+
+        registry = SignalGeneratorRegistry.default()
+        requested = self._signal_event(PartnerServiceListRequestedEvent, {})
+        responded = self._signal_event(PartnerServiceListRespondedEvent, {'status': 200})
+
+        assert registry.contract_for(requested).event == 'PartnerServiceListRequestedEvent'
+        assert registry.contract_for(responded).event == 'PartnerServiceListRespondedEvent'
+        assert registry.signal_for(requested).name == 'public.partner.service_list.requested'
+        assert registry.signal_for(responded).name == 'public.partner.service_list.responded'
+        assert _resolved(registry.generator_for(requested)).__name__ == 'PartnerSignalGenerator'
+
+    def test_default_registry_still_holds_the_inventory_generators(self):
+        registry = SignalGeneratorRegistry.default()
+
+        assert _resolved(registry.generator_for('InventoryShelfCreatedEvent')) is Shelf
+        assert _resolved(registry.generator_for('InventoryLocationCreatedEvent')) is Location
+
+    def test_unknown_signal_event_raises_unknown_event_error(self):
+        from cynthus.core.event import PartnerEvent
+
+        event = self._signal_event(PartnerEvent, {})
+        registry = SignalGeneratorRegistry([Shelf])
+
+        for lookup in (registry.generator_for, registry.signal_for, registry.contract_for):
+            with pytest.raises(UnknownEventError):
+                lookup(event)

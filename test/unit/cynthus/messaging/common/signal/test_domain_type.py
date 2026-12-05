@@ -9,10 +9,12 @@ from cynthus.messaging.common.signal.domain_type import SignalDomainType
 MEMBERS = [
     ('ANALYSIS', 'analysis'),
     ('AUTH', 'auth'),
+    ('DECISION', 'decision'),
     ('IDENTITY', 'identity'),
     ('INTELLIGENCE', 'intelligence'),
     ('INVENTORY', 'inventory'),
     ('MEAL', 'meal'),
+    ('PARTNER', 'partner'),
     ('PROFILE', 'profile'),
     ('RECIPE', 'recipe'),
     ('SHOPPING_LIST', 'shopping_list'),

@@ -87,6 +87,10 @@ Paths are relative to `docs/cynthus/messaging/`. Each line is a path, then what 
     - `user.md`: identity.user.* signals
     - `token.md`: identity.token.* signals
     - `access.md`: identity.access.* signals
+  - `decision/`
+    - `index.md`: decision domain overview, messages and payload
+    - `events.md`: the decision events and `deciding`
+    - `generator.md`: `DecisionSignalGenerator`
   - `inventory/`
     - `index.md`: inventory domain overview
     - `request.md`: inventory request and response signals
@@ -101,6 +105,9 @@ Paths are relative to `docs/cynthus/messaging/`. Each line is a path, then what 
     - `suggestion.md`: meal.suggestion.* signals
     - `tag.md`: meal.tag.* signals
     - `vote.md`: meal.vote.* signals
+  - `partner/`
+    - `index.md`: partner domain overview
+    - `service_list.md`: partner.service_list.* signals
 - `broker.md`: choosing the broker: Service Bus or RabbitMQ
 - `subscription.md`: all per-service subscription classes
 - `topic.md`: topic classes

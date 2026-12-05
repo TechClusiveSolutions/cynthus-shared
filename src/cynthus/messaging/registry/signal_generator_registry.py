@@ -6,7 +6,7 @@ import re
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
-from ...core.event import Event
+from ...core.event import Event, SignalEvent
 from ..common.signal.base import SignalBase
 from .unknown_event_error import UnknownEventError
 
@@ -71,7 +71,7 @@ class SignalGeneratorRegistry:
             self._contracts[contract.event] = contract
             self._events[signal.name] = contract.event
 
-    def generator_for(self, event: Event | str) -> SignalGenerator:
+    def generator_for(self, event: Event | SignalEvent | str) -> SignalGenerator:
         """The generator for an event instance or an event class name; ``UnknownEventError`` when absent"""
 
         name = event if isinstance(event, str) else type(event).__name__
@@ -81,13 +81,23 @@ class SignalGeneratorRegistry:
         except KeyError:
             raise UnknownEventError(f'No signal generator is registered for the event {name}') from None
 
-    def signal_for(self, event: Event | str) -> type[SignalBase]:
+    def signal_for(self, event: Event | SignalEvent | str) -> type[SignalBase]:
         """The signal class for an event instance or an event class name; ``UnknownEventError`` when absent"""
 
         name = event if isinstance(event, str) else type(event).__name__
 
         try:
             return self._contracts[name].signal
+        except KeyError:
+            raise UnknownEventError(f'No signal generator is registered for the event {name}') from None
+
+    def contract_for(self, event: Event | SignalEvent | str) -> SignalContract:
+        """The contract for an event instance or an event class name; ``UnknownEventError`` when absent"""
+
+        name = event if isinstance(event, str) else type(event).__name__
+
+        try:
+            return self._contracts[name]
         except KeyError:
             raise UnknownEventError(f'No signal generator is registered for the event {name}') from None
 
@@ -123,6 +133,15 @@ class SignalGeneratorRegistry:
     def default(cls) -> SignalGeneratorRegistry:
         """A new registry holding the built-in generators"""
 
+        from ..component.decision.generator import DecisionSignalGenerator
         from ..component.inventory.generator import InventoryLocationSignalGenerator, InventoryShelfSignalGenerator
+        from ..component.partner.generator import PartnerSignalGenerator
 
-        return cls([InventoryLocationSignalGenerator, InventoryShelfSignalGenerator])
+        return cls(
+            [
+                DecisionSignalGenerator,
+                InventoryLocationSignalGenerator,
+                InventoryShelfSignalGenerator,
+                PartnerSignalGenerator,
+            ]
+        )
