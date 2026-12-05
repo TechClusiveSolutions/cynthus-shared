@@ -7,6 +7,11 @@ class SignalActionType(str, Enum):
     """Standardized signal action mutations"""
 
     ACCEPTED: str = 'accepted'
+    ACCESS_ANSWERED: str = 'access_answered'
+    ACCESS_CHANGED: str = 'access_changed'
+    ACCESS_EXPIRY_DUE: str = 'access_expiry_due'
+    ACCESS_REQUESTED: str = 'access_requested'
+    ACCESS_REVOKED: str = 'access_revoked'
     APPROVED: str = 'approved'
     APPROVED_CONDITIONALLY: str = 'approved_conditionally'
     ADDED: str = 'added'
@@ -27,6 +32,7 @@ class SignalActionType(str, Enum):
     MESSAGE_GENERATED: str = 'message_generated'
     MESSAGE_REQUESTED: str = 'message_requested'
     PUBLISHED: str = 'published'
+    RECURRENCE_DUE: str = 'recurrence_due'
     REGISTERED: str = 'registered'
     REJECTED: str = 'rejected'
     REMOVED: str = 'removed'

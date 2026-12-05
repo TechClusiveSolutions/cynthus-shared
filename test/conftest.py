@@ -63,8 +63,8 @@ SHIM = {'meal': None, 'part': None, 'subscription': None, 'faststream_azure': No
 
 # Two older scripts that disagree with the current code and need a decision from the code owner, so they are skipped
 # at collection (not edited):
-#   * test_meal_plan_created_message.py expects `date` values and string organization ids, but the payload fields are
-#     `datetime` and the envelope ids are UUIDs.
+#   * test_meal_plan_created_message.py expects string organization ids, but the envelope ids are UUIDs (its `date`
+#     values match the payload since issue 162).
 #   * test_meal_suggestion_rejected_message.py calls fixture values as factories and expects a `deleted` lifecycle,
 #     contradicting test_meal_suggestion_messages.py (`updated`), which is what the code does.
 collect_ignore = [

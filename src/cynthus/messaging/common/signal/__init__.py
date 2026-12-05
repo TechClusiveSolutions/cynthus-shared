@@ -15,6 +15,8 @@ from .audit_profile_hard_constraint_updated import AuditProfileHardConstraintUpd
 from .decision_reason import DecisionReason
 from .domain_type import SignalDomainType
 from .energy_level import EnergyLevel
+from .internal_meal_plan_access_expiry_due import InternalMealPlanAccessExpiryDueSignal
+from .internal_meal_plan_recurrence_due import InternalMealPlanRecurrenceDueSignal
 from .lifecycle_action import LifecycleAction
 from .message import SignalMessage
 from .payload import SignalPayload
@@ -59,10 +61,16 @@ from .public_inventory_shelf_deleted import PublicInventoryShelfDeletedSignal
 from .public_inventory_shelf_requested import PublicInventoryShelfRequestedSignal
 from .public_inventory_shelf_responded import PublicInventoryShelfRespondedSignal
 from .public_inventory_shelf_updated import PublicInventoryShelfUpdatedSignal
+from .public_meal_plan_access_answered import PublicMealPlanAccessAnsweredSignal
+from .public_meal_plan_access_changed import PublicMealPlanAccessChangedSignal
+from .public_meal_plan_access_requested import PublicMealPlanAccessRequestedSignal
+from .public_meal_plan_access_revoked import PublicMealPlanAccessRevokedSignal
 
 # Meal Plans
 from .public_meal_plan_created import PublicMealPlanCreatedSignal
 from .public_meal_plan_deleted import PublicMealPlanDeletedSignal
+from .public_meal_plan_requested import PublicMealPlanRequestedSignal
+from .public_meal_plan_responded import PublicMealPlanRespondedSignal
 from .public_meal_plan_updated import PublicMealPlanUpdatedSignal
 
 # Meal Ratings

@@ -8,6 +8,11 @@ from cynthus.messaging.common.signal.action_type import SignalActionType
 
 MEMBERS = [
     ('ACCEPTED', 'accepted'),
+    ('ACCESS_ANSWERED', 'access_answered'),
+    ('ACCESS_CHANGED', 'access_changed'),
+    ('ACCESS_EXPIRY_DUE', 'access_expiry_due'),
+    ('ACCESS_REQUESTED', 'access_requested'),
+    ('ACCESS_REVOKED', 'access_revoked'),
     ('APPROVED', 'approved'),
     ('APPROVED_CONDITIONALLY', 'approved_conditionally'),
     ('ADDED', 'added'),
@@ -28,6 +33,7 @@ MEMBERS = [
     ('MESSAGE_GENERATED', 'message_generated'),
     ('MESSAGE_REQUESTED', 'message_requested'),
     ('PUBLISHED', 'published'),
+    ('RECURRENCE_DUE', 'recurrence_due'),
     ('REGISTERED', 'registered'),
     ('REJECTED', 'rejected'),
     ('REMOVED', 'removed'),
