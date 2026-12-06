@@ -42,3 +42,14 @@ def test_the_nil_workspace_id_means_no_workspace():
 
     assert not _claims(workspace_id=NO_WORKSPACE).has_workspace
     assert _claims().has_workspace
+
+
+def test_the_workspace_owner_id_defaults_to_none():
+    assert _claims().workspace_owner_id is None
+
+
+def test_the_workspace_owner_id_may_be_given():
+    owner = uuid.uuid4()
+
+    assert _claims(workspace_owner_id=owner).workspace_owner_id == owner
+    assert _claims(workspace_owner_id=str(owner)).workspace_owner_id == owner

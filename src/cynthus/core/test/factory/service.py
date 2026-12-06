@@ -2,7 +2,7 @@
 
 import factory
 
-from ...service import InventoryService, LogisticsService, ProfileService, RecipeService, ShoppingService
+from ...service import InventoryService, LogisticsService, MealService, ProfileService, RecipeService, ShoppingService
 
 
 class InventoryServiceFactory(factory.Factory):
@@ -28,3 +28,8 @@ class LogisticsServiceFactory(factory.Factory):
 class RecipeServiceFactory(factory.Factory):
     class Meta:
         model = RecipeService
+
+
+class MealServiceFactory(factory.Factory):
+    class Meta:
+        model = MealService

@@ -1,0 +1,128 @@
+"""PlanDuration unit tests for the Cynthus project (AC1)"""
+
+from datetime import date
+
+import pytest
+from pydantic import ValidationError
+
+from cynthus.core.resource import InvalidPlanDuration, MealPlanFeature, PlanDuration, PlanDurationKind
+
+
+@pytest.mark.parametrize('start, end', [
+    (date(2026, 12, 7), date(2026, 12, 13)),
+    (date(2026, 12, 28), date(2027, 1, 3)),
+    (date(2028, 2, 27), date(2028, 3, 4)),
+])
+def test_a_week_ends_six_days_later(start, end):
+    assert PlanDuration(kind='week').end_date(start) == end
+
+
+@pytest.mark.parametrize('start, end', [
+    (date(2026, 2, 15), date(2026, 3, 14)),
+    (date(2026, 1, 31), date(2026, 2, 28)),
+    (date(2028, 1, 31), date(2028, 2, 29)),
+    (date(2026, 1, 1), date(2026, 1, 31)),
+    (date(2026, 12, 15), date(2027, 1, 14)),
+    (date(2026, 3, 31), date(2026, 4, 30)),
+    (date(2026, 1, 30), date(2026, 2, 28)),
+    (date(2028, 1, 30), date(2028, 2, 29)),
+])
+def test_a_month_ends_the_day_before_the_same_day_of_the_next_month(start, end):
+    assert PlanDuration(kind='month').end_date(start) == end
+
+
+@pytest.mark.parametrize('start, end', [
+    (date(2026, 3, 10), date(2027, 3, 9)),
+    (date(2028, 2, 29), date(2029, 2, 28)),
+    (date(2027, 3, 1), date(2028, 2, 29)),
+    (date(2026, 1, 1), date(2026, 12, 31)),
+])
+def test_a_year_ends_the_day_before_the_same_day_next_year(start, end):
+    assert PlanDuration(kind='year').end_date(start) == end
+
+
+@pytest.mark.parametrize('days, end', [(1, date(2026, 12, 7)), (14, date(2026, 12, 20)), (366, date(2027, 12, 7))])
+def test_custom_ends_after_its_days(days, end):
+    assert PlanDuration(kind='custom', days=days).end_date(date(2026, 12, 7)) == end
+
+
+@pytest.mark.parametrize('kind', ['week', 'month', 'year'])
+def test_predefined_kinds_have_no_days(kind):
+    duration = PlanDuration(kind=kind)
+
+    assert duration.kind == PlanDurationKind(kind)
+    assert duration.days is None
+
+
+@pytest.mark.parametrize('changes', [
+    {'kind': 'custom', 'days': 0},
+    {'kind': 'custom', 'days': 367},
+    {'kind': 'custom', 'days': -1},
+    {'kind': 'custom'},
+    {'kind': 'custom', 'days': None},
+    {'kind': 'week', 'days': 7},
+    {'kind': 'month', 'days': 30},
+    {'kind': 'year', 'days': 1},
+])
+def test_invalid_durations_are_refused(changes):
+    with pytest.raises(ValidationError) as raised:
+        PlanDuration(**changes)
+
+    _assert_rule(raised, InvalidPlanDuration)
+
+
+@pytest.mark.parametrize('days', [0, 367])
+def test_custom_days_out_of_range_are_refused_by_the_rule(days):
+    with pytest.raises(ValidationError) as raised:
+        PlanDuration(kind='custom', days=days)
+
+    _assert_rule(raised, InvalidPlanDuration)
+
+
+def test_days_true_is_refused():
+    with pytest.raises(ValidationError):
+        PlanDuration(kind='custom', days=True)
+
+
+@pytest.mark.parametrize('kind', ['day', 'two_weeks', '', None])
+def test_unknown_kinds_are_refused(kind):
+    with pytest.raises(ValidationError):
+        PlanDuration(kind=kind)
+
+
+def test_days_must_be_a_whole_number():
+    with pytest.raises(ValidationError):
+        PlanDuration(kind='custom', days='many')
+
+
+def test_invalid_plan_duration_is_a_value_error():
+    assert issubclass(InvalidPlanDuration, ValueError)
+
+
+def test_custom_is_advanced_and_needs_the_custom_duration_feature():
+    duration = PlanDuration(kind='custom', days=3)
+
+    assert duration.is_advanced is True
+    assert duration.required_feature == MealPlanFeature.CUSTOM_DURATION
+
+
+@pytest.mark.parametrize('kind', ['week', 'month', 'year'])
+def test_standard_kinds_are_not_advanced(kind):
+    duration = PlanDuration(kind=kind)
+
+    assert duration.is_advanced is False
+    assert duration.required_feature is None
+
+
+def test_is_frozen():
+    with pytest.raises(ValidationError):
+        PlanDuration(kind='week').kind = PlanDurationKind.MONTH
+
+
+def _assert_rule(raised, error_class):
+    """The first error is a value error raised by the named rule"""
+
+    error = raised.value.errors()[0]
+
+    assert error['type'] == 'value_error'
+    assert isinstance(error['ctx']['error'], error_class)

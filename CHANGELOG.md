@@ -10,6 +10,8 @@ version and date.
 
 ## [Unreleased]
 
+- Meal plan model (issue 163, ADR-015): `MealPlan`, `MealPlanTemplate`, `MealPlanMember` and `MealPlanAccessRequest` with `PlanDuration`, `MealFrequency`, `MealSlot`, `PlanRecurrence`, `PlanRole`, `PlanPermission`, `PlanAccessRule`, `PlanVisibility`, `MealPlanFeature` and their enums and errors; `WeekStart` and `User.week_start`; `MealEvent`, `MealEventRequest` and nine plan, member and access request events; `MealService`; the token claim `workspace_owner_id` (D12); factories and fixtures. Guide: `docs/cynthus/core/meal_plan.md`.
+
 ## [0.20.0] - 2026-12-05
 
 - Meal plan signals (issue 162, ADR-015): `public.meal.plan.requested`, `.responded`, `.access_requested`, `.access_answered`, `.access_changed` and `.access_revoked`, and the internal ticks `internal.meal.plan.access_expiry_due` and `.recurrence_due`, with their signal, message and payload classes; six `SignalActionType` values; the `PlanRoleName` and `PlanVisibilityName` types. The plan created, updated and deleted payloads gain six optional schema 2 fields, and created dates are now `date` (a schema 1 date and time is accepted only at midnight). `schema_version` stays required on those three: a schema 2 producer sends `2`. Factory: `MealPlanSignalFactory`. Docs: `docs/cynthus/messaging/component/meal/plan.md`.

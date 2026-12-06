@@ -55,3 +55,27 @@ def test_issue_returns_just_the_token_string(issuer, identity):
     token = issuer.issue(**identity)
 
     assert isinstance(token, str) and 'jti' in jwt.decode(token, options={'verify_signature': False})
+
+
+def test_the_workspace_owner_claim_is_written_as_a_string_only_when_given(issuer, identity):
+    import uuid
+
+    owner = uuid.uuid4()
+
+    assert 'workspace_owner_id' not in jwt.decode(issuer.issue(**identity), options={'verify_signature': False})
+    assert 'workspace_owner_id' not in jwt.decode(
+        issuer.issue(**identity, workspace_owner_id=None), options={'verify_signature': False})
+    assert jwt.decode(
+        issuer.issue(**identity, workspace_owner_id=owner), options={'verify_signature': False}
+    )['workspace_owner_id'] == str(owner)
+
+
+def test_issue_token_writes_the_workspace_owner_claim(issuer, identity):
+    import uuid
+
+    owner = uuid.uuid4()
+    issued = issuer.issue_token(**identity, workspace_owner_id=owner)
+
+    assert jwt.decode(issued.token, options={'verify_signature': False})['workspace_owner_id'] == str(owner)
+    assert 'workspace_owner_id' not in jwt.decode(
+        issuer.issue_token(**identity).token, options={'verify_signature': False})
