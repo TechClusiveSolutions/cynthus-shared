@@ -9,6 +9,17 @@ from ...event import (
     EventRequestDecision,
     EventRequestResponse,
     InventoryEvent,
+    MealEvent,
+    MealEventRequest,
+    MealPlanAccessRequestCreatedEvent,
+    MealPlanAccessRequestDeletedEvent,
+    MealPlanAccessRequestUpdatedEvent,
+    MealPlanCreatedEvent,
+    MealPlanDeletedEvent,
+    MealPlanMemberCreatedEvent,
+    MealPlanMemberDeletedEvent,
+    MealPlanMemberUpdatedEvent,
+    MealPlanUpdatedEvent,
     SystemEvent,
     UserEvent,
 )
@@ -19,6 +30,17 @@ from ..factory import (
     EventRequestFactory,
     EventRequestResponseFactory,
     InventoryEventFactory,
+    MealEventFactory,
+    MealEventRequestFactory,
+    MealPlanAccessRequestCreatedEventFactory,
+    MealPlanAccessRequestDeletedEventFactory,
+    MealPlanAccessRequestUpdatedEventFactory,
+    MealPlanCreatedEventFactory,
+    MealPlanDeletedEventFactory,
+    MealPlanMemberCreatedEventFactory,
+    MealPlanMemberDeletedEventFactory,
+    MealPlanMemberUpdatedEventFactory,
+    MealPlanUpdatedEventFactory,
     SystemEventFactory,
     UserEventFactory,
 )
@@ -62,3 +84,58 @@ def event_request_decision() -> EventRequestDecision:
 @fixture
 def event_request_response() -> EventRequestResponse:
     return EventRequestResponseFactory()
+
+
+@fixture
+def meal_event() -> MealEvent:
+    return MealEventFactory()
+
+
+@fixture
+def meal_event_request() -> MealEventRequest:
+    return MealEventRequestFactory()
+
+
+@fixture
+def meal_plan_created_event() -> MealPlanCreatedEvent:
+    return MealPlanCreatedEventFactory()
+
+
+@fixture
+def meal_plan_updated_event() -> MealPlanUpdatedEvent:
+    return MealPlanUpdatedEventFactory()
+
+
+@fixture
+def meal_plan_deleted_event() -> MealPlanDeletedEvent:
+    return MealPlanDeletedEventFactory()
+
+
+@fixture
+def meal_plan_member_created_event() -> MealPlanMemberCreatedEvent:
+    return MealPlanMemberCreatedEventFactory()
+
+
+@fixture
+def meal_plan_member_updated_event() -> MealPlanMemberUpdatedEvent:
+    return MealPlanMemberUpdatedEventFactory()
+
+
+@fixture
+def meal_plan_member_deleted_event() -> MealPlanMemberDeletedEvent:
+    return MealPlanMemberDeletedEventFactory()
+
+
+@fixture
+def meal_plan_access_request_created_event() -> MealPlanAccessRequestCreatedEvent:
+    return MealPlanAccessRequestCreatedEventFactory()
+
+
+@fixture
+def meal_plan_access_request_updated_event() -> MealPlanAccessRequestUpdatedEvent:
+    return MealPlanAccessRequestUpdatedEventFactory()
+
+
+@fixture
+def meal_plan_access_request_deleted_event() -> MealPlanAccessRequestDeletedEvent:
+    return MealPlanAccessRequestDeletedEventFactory()

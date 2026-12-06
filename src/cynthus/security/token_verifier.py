@@ -3,6 +3,7 @@
 import asyncio
 from os import environ
 from typing import Any
+from uuid import UUID
 
 import jwt
 from pydantic import ValidationError
@@ -14,6 +15,21 @@ ALGORITHM = 'RS256'
 DEFAULT_ISSUER = 'cynthus-auth'
 DEFAULT_AUDIENCE = 'cynthus'
 DEFAULT_JWKS_URL = 'http://auth:8000/.well-known/jwks.json'
+
+
+def _optional_uuid(value: Any) -> UUID | None:
+    """A UUID from a canonical JSON string; anything else (a number, a list, a bad string) is None"""
+
+    if not isinstance(value, str):
+        return None
+
+    try:
+        parsed = UUID(value)
+    except ValueError:
+        return None
+
+    # Only the canonical hyphenated form: braces, urn:uuid: and bare hex are refused
+    return parsed if str(parsed) == value.lower() else None
 
 
 class TokenVerifier:
@@ -82,6 +98,7 @@ class TokenVerifier:
                 permissions=payload.get('permissions', []),
                 # Only a JSON true counts: a string, a number or a list in the claim is not ownership
                 owner=payload.get('owner') is True,
+                workspace_owner_id=_optional_uuid(payload.get('workspace_owner_id')),
                 issued_at=payload['iat'],
                 expires_at=payload['exp'],
             )

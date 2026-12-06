@@ -5,6 +5,7 @@ from pytest import fixture
 from ...service import (
     InventoryService,
     LogisticsService,
+    MealService,
     ProfileService,
     RecipeService,
     ShoppingService,
@@ -12,6 +13,7 @@ from ...service import (
 from ..factory import (
     InventoryServiceFactory,
     LogisticsServiceFactory,
+    MealServiceFactory,
     ProfileServiceFactory,
     RecipeServiceFactory,
     ShoppingServiceFactory,
@@ -41,3 +43,8 @@ def logistics_service() -> LogisticsService:
 @fixture
 def recipe_service() -> RecipeService:
     return RecipeServiceFactory()
+
+
+@fixture
+def meal_service() -> MealService:
+    return MealServiceFactory()

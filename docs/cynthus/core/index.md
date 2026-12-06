@@ -18,10 +18,10 @@ The classes that describe the things in Cynthus: who a user is, what a tenant an
 ## Packages
 
 - `cynthus.core.soft_deletable`: `SoftDeletable`, the base of everything that holds a person's data
-- `cynthus.core.user`: `User`
+- `cynthus.core.user`: `User` (with its `week_start` setting) and `WeekStart`
 - `cynthus.core.system`: `System` (fixed identity and the version), `Tenant`, `TenantType`, `Workspace`, `BillingAccount`
-- `cynthus.core.service`: `Service`, `ServiceDomain`, and one identity per service: `InventoryService`, `ProfileService`, `ShoppingService`, `LogisticsService`, `RecipeService`
-- `cynthus.core.resource`: `Resource`, `WorkspaceResource`, `Item`, `Place`, `Engagement`, `Attendee`, `StorageLocation`, `StorageShelf`, `ShelfFillOrder` and the join records
+- `cynthus.core.service`: `Service`, `ServiceDomain`, and one identity per service: `InventoryService`, `ProfileService`, `ShoppingService`, `LogisticsService`, `RecipeService`, `MealService`
+- `cynthus.core.resource`: `Resource`, `WorkspaceResource`, `Item`, `Place`, `Engagement`, `Attendee`, `StorageLocation`, `StorageShelf`, `ShelfFillOrder` and the join records, and the meal plan model: `MealPlan`, `MealPlanTemplate`, `MealPlanMember`, `MealPlanAccessRequest`, their durations, frequencies, roles and access rule ([guide](meal_plan.md))
 - `cynthus.core.event`: `Event`, `UserEvent`, `SystemEvent`, `SignalEvent` ([guide](event/signal_event.md)), `EventHooks` ([guide](event/event_hooks.md)), `EventRequest`, `EventRequestResponse` and its decision classes, and the decision events `EventRequestDecisionEvent` (with `deciding`) and its four answer subclasses ([guide](../messaging/component/decision/events.md))
 
 ---

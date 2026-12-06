@@ -6,6 +6,7 @@ from pydantic import Field
 
 from ..soft_deletable import SoftDeletable
 from .external_account import ExternalAccount
+from .week_start import WeekStart
 
 
 class User(SoftDeletable):
@@ -16,3 +17,4 @@ class User(SoftDeletable):
     last_name: str
     email: str
     external_accounts: list[ExternalAccount] = Field(default_factory=list)
+    week_start: WeekStart = Field(default=WeekStart.MONDAY, description='The day the user\'s week starts on')
