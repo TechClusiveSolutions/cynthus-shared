@@ -10,6 +10,8 @@ version and date.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-06
+
 - Meal plan model (issue 163, ADR-015): `MealPlan`, `MealPlanTemplate`, `MealPlanMember` and `MealPlanAccessRequest` with `PlanDuration`, `MealFrequency`, `MealSlot`, `PlanRecurrence`, `PlanRole`, `PlanPermission`, `PlanAccessRule`, `PlanVisibility`, `MealPlanFeature` and their enums and errors; `WeekStart` and `User.week_start`; `MealEvent`, `MealEventRequest` and nine plan, member and access request events; `MealService`; the token claim `workspace_owner_id` (D12); factories and fixtures. Guide: `docs/cynthus/core/meal_plan.md`.
 
 ## [0.20.0] - 2026-12-05
