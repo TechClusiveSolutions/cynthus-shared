@@ -1,6 +1,6 @@
 """Resource factories for the Cynthus project"""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import factory
 
@@ -10,7 +10,17 @@ from ...resource import (
     Item,
     ItemBrand,
     ItemType,
+    MealFrequency,
+    MealFrequencyKind,
+    MealPlan,
+    MealPlanAccessRequest,
+    MealPlanMember,
+    MealPlanTemplate,
+    MemberSource,
     Place,
+    PlanDuration,
+    PlanDurationKind,
+    PlanRole,
     StorageLocation,
     StorageLocationShelf,
     StorageLocationType,
@@ -97,3 +107,53 @@ class StorageLocationShelfFactory(factory.Factory):
     location = factory.SubFactory(StorageLocationFactory)
     shelf = factory.SubFactory(StorageShelfFactory, workspace=factory.SelfAttribute('..location.workspace'))
     position = '1'
+
+
+class MealPlanFactory(factory.Factory):
+    """A one-week plan, three meals a day, owned and made by the workspace owner and starting on a Monday"""
+
+    class Meta:
+        model = MealPlan
+
+    name = factory.Sequence(lambda n: f'Plan {n}')
+    workspace = factory.SubFactory(WorkspaceFactory)
+    owner_id = factory.SelfAttribute('workspace.owner.id_')
+    created_by = factory.SelfAttribute('owner_id')
+    duration = factory.LazyFunction(lambda: PlanDuration(kind=PlanDurationKind.WEEK))
+    frequency = factory.LazyFunction(lambda: MealFrequency(kind=MealFrequencyKind.THREE_A_DAY))
+    start_date = date(2026, 12, 7)
+
+
+class MealPlanTemplateFactory(factory.Factory):
+    class Meta:
+        model = MealPlanTemplate
+
+    name = factory.Sequence(lambda n: f'Template {n}')
+    workspace = factory.SubFactory(WorkspaceFactory)
+    owner_id = factory.SelfAttribute('workspace.owner.id_')
+    created_by = factory.SelfAttribute('owner_id')
+    duration = factory.LazyFunction(lambda: PlanDuration(kind=PlanDurationKind.WEEK))
+    frequency = factory.LazyFunction(lambda: MealFrequency(kind=MealFrequencyKind.THREE_A_DAY))
+
+
+class MealPlanMemberFactory(factory.Factory):
+    """The non-owner creator of a plan, as its manager; pass ``plan_id=`` and ``user_id=`` for a given plan"""
+
+    class Meta:
+        model = MealPlanMember
+
+    plan_id = factory.LazyFunction(lambda: MealPlanFactory().id_)
+    user_id = factory.Faker('uuid4', cast_to=None)
+    role = PlanRole.PLAN_MANAGER
+    source = MemberSource.CREATOR
+
+
+class MealPlanAccessRequestFactory(factory.Factory):
+    """A pending request for the viewer role"""
+
+    class Meta:
+        model = MealPlanAccessRequest
+
+    plan_id = factory.LazyFunction(lambda: MealPlanFactory().id_)
+    requestor_id = factory.Faker('uuid4', cast_to=None)
+    requested_role = PlanRole.PLAN_VIEWER

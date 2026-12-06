@@ -1,5 +1,8 @@
 """Event factories for the Cynthus project"""
 
+from datetime import datetime, timezone
+from uuid import uuid4
+
 import factory
 
 from ...event import (
@@ -12,10 +15,22 @@ from ...event import (
     EventRequestDecisionAnswer,
     EventRequestResponse,
     InventoryEvent,
+    MealEvent,
+    MealEventRequest,
+    MealPlanAccessRequestCreatedEvent,
+    MealPlanAccessRequestDeletedEvent,
+    MealPlanAccessRequestUpdatedEvent,
+    MealPlanCreatedEvent,
+    MealPlanDeletedEvent,
+    MealPlanMemberCreatedEvent,
+    MealPlanMemberDeletedEvent,
+    MealPlanMemberUpdatedEvent,
+    MealPlanUpdatedEvent,
     SystemEvent,
     UserEvent,
 )
-from .resource import StorageLocationFactory
+from ...resource import ACCESS_REQUEST_LIFETIME
+from .resource import MealPlanFactory, StorageLocationFactory
 from .system import TenantFactory, WorkspaceFactory
 
 
@@ -75,3 +90,130 @@ class EventRequestResponseFactory(factory.Factory):
         model = EventRequestResponse
 
     request = factory.SubFactory(EventRequestFactory)
+
+
+class MealEventFactory(UserEventFactory):
+    """A meal event on a meal plan of the event's workspace"""
+
+    class Meta:
+        model = MealEvent
+
+    resource = factory.SubFactory(MealPlanFactory, workspace=factory.SelfAttribute('..workspace'))
+
+
+class MealEventRequestFactory(EventRequestFactory):
+    class Meta:
+        model = MealEventRequest
+
+    event = factory.SubFactory(MealEventFactory)
+
+
+class MealPlanCreatedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealPlanCreatedEvent
+
+    data = factory.LazyAttribute(lambda o: {
+        'plan_id': str(o.resource.id_),
+        'horizon': o.resource.duration.kind.value,
+        'start_date': o.resource.start_date.isoformat(),
+        'end_date': o.resource.end_date.isoformat(),
+        'meal_count': 0,
+        'astri_assisted': False,
+        'workspace_id': str(o.workspace.id_),
+        'owner_id': str(o.resource.owner_id),
+        'created_by': str(o.resource.created_by),
+        'frequency': o.resource.frequency.model_dump(mode='json'),
+        'visibility': o.resource.visibility.value,
+    })
+
+
+class MealPlanUpdatedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealPlanUpdatedEvent
+
+    action = EventAction.UPDATED
+    data = factory.LazyAttribute(lambda o: {'plan_id': str(o.resource.id_), 'updated_fields': ['name']})
+
+
+class MealPlanDeletedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealPlanDeletedEvent
+
+    action = EventAction.DELETED
+    data = factory.LazyAttribute(lambda o: {'plan_id': str(o.resource.id_)})
+
+
+class MealPlanMemberCreatedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealPlanMemberCreatedEvent
+
+    data = factory.LazyAttribute(lambda o: {
+        'member_id': str(uuid4()),
+        'plan_id': str(o.resource.id_),
+        'user_id': str(o.user.id_),
+        'role': 'plan_manager',
+        'source': 'creator',
+        'status': 'active',
+    })
+
+
+class MealPlanMemberUpdatedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealPlanMemberUpdatedEvent
+
+    action = EventAction.UPDATED
+    data = factory.LazyAttribute(lambda o: {
+        'member_id': str(uuid4()),
+        'plan_id': str(o.resource.id_),
+        'user_id': str(o.user.id_),
+        'updated_fields': ['role'],
+        'role': 'plan_viewer',
+    })
+
+
+class MealPlanMemberDeletedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealPlanMemberDeletedEvent
+
+    action = EventAction.DELETED
+    data = factory.LazyAttribute(lambda o: {
+        'member_id': str(uuid4()),
+        'plan_id': str(o.resource.id_),
+        'user_id': str(o.user.id_),
+    })
+
+
+class MealPlanAccessRequestCreatedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealPlanAccessRequestCreatedEvent
+
+    occurred_on = factory.LazyFunction(lambda: datetime.now(timezone.utc))
+    data = factory.LazyAttribute(lambda o: {
+        'request_id': str(uuid4()),
+        'plan_id': str(o.resource.id_),
+        'requestor_id': str(o.user.id_),
+        'requested_role': 'plan_viewer',
+        'status': 'pending',
+        'expires_at': (o.occurred_on + ACCESS_REQUEST_LIFETIME).isoformat(),
+    })
+
+
+class MealPlanAccessRequestUpdatedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealPlanAccessRequestUpdatedEvent
+
+    action = EventAction.UPDATED
+    data = factory.LazyAttribute(lambda o: {
+        'request_id': str(uuid4()),
+        'plan_id': str(o.resource.id_),
+        'status': 'allowed',
+        'decided_by': str(o.user.id_),
+    })
+
+
+class MealPlanAccessRequestDeletedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealPlanAccessRequestDeletedEvent
+
+    action = EventAction.DELETED
+    data = factory.LazyAttribute(lambda o: {'request_id': str(uuid4()), 'plan_id': str(o.resource.id_)})

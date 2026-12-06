@@ -40,8 +40,11 @@ class TokenIssuer:
         roles: Iterable[str] = (),
         permissions: Iterable[str] = (),
         owner: bool = False,
+        workspace_owner_id: UUID | None = None,
     ) -> str:
-        return self.issue_token(subject, organization_id, workspace_id, roles, permissions, owner).token
+        return self.issue_token(
+            subject, organization_id, workspace_id, roles, permissions, owner, workspace_owner_id
+        ).token
 
     def issue_token(
         self,
@@ -51,6 +54,7 @@ class TokenIssuer:
         roles: Iterable[str] = (),
         permissions: Iterable[str] = (),
         owner: bool = False,
+        workspace_owner_id: UUID | None = None,
     ) -> IssuedToken:
         issued_at = int(time.time())
         token_id = str(uuid4())
@@ -70,6 +74,10 @@ class TokenIssuer:
             # True only when the subject owns the tenant of the token (ADR-010); never derived from roles
             'owner': owner is True,
         }
+
+        # D12: the owner of the token's workspace, written only when it is known
+        if workspace_owner_id is not None:
+            claims['workspace_owner_id'] = str(workspace_owner_id)
 
         token = jwt.encode(claims, self._private_key, algorithm=ALGORITHM, headers={'kid': self.key_id})
 

@@ -164,3 +164,41 @@ def test_a_token_naming_two_different_tenants_is_rejected(verifier, issuer, iden
 
     with pytest.raises(TokenError, match='two different tenants'):
         verifier.verify_sync(token)
+
+
+def test_a_token_with_the_workspace_owner_id_verifies_with_it(verifier, issuer, identity):
+    owner = uuid.uuid4()
+
+    assert verifier.verify_sync(issuer.issue(**identity, workspace_owner_id=owner)).workspace_owner_id == owner
+
+
+def test_a_token_without_the_workspace_owner_id_verifies_with_none(verifier, issuer, identity):
+    claims = verifier.verify_sync(issuer.issue(**identity))
+
+    assert claims.workspace_owner_id is None
+    assert claims.subject == identity['subject']
+
+
+@pytest.mark.parametrize('value', [12345, ['x'], {'a': 1}, True, 'not-a-uuid', '', None,
+                                   '{12345678-1234-5678-1234-567812345678}',
+                                   'urn:uuid:12345678-1234-5678-1234-567812345678',
+                                   '12345678123456781234567812345678'])
+def test_a_workspace_owner_id_that_is_not_a_uuid_string_verifies_with_none(verifier, private_pem, identity, value):
+    token = jwt.encode(
+        {'iss': 'cynthus-auth', 'aud': 'cynthus', 'sub': str(identity['subject']), 'iat': int(time.time()),
+         'exp': int(time.time()) + 60, 'organization_id': str(identity['organization_id']),
+         'workspace_id': str(identity['workspace_id']), 'workspace_owner_id': value},
+        private_pem, algorithm='RS256')
+
+    assert verifier.verify_sync(token).workspace_owner_id is None
+
+
+def test_a_uuid_string_written_by_hand_is_read(verifier, private_pem, identity):
+    owner = uuid.uuid4()
+    token = jwt.encode(
+        {'iss': 'cynthus-auth', 'aud': 'cynthus', 'sub': str(identity['subject']), 'iat': int(time.time()),
+         'exp': int(time.time()) + 60, 'organization_id': str(identity['organization_id']),
+         'workspace_id': str(identity['workspace_id']), 'workspace_owner_id': str(owner)},
+        private_pem, algorithm='RS256')
+
+    assert verifier.verify_sync(token).workspace_owner_id == owner

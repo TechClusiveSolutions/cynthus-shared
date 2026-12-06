@@ -7,6 +7,10 @@ from ...resource import (
     Engagement,
     Item,
     ItemBrand,
+    MealPlan,
+    MealPlanAccessRequest,
+    MealPlanMember,
+    MealPlanTemplate,
     Place,
     StorageLocation,
     StorageLocationShelf,
@@ -18,6 +22,10 @@ from ..factory import (
     EngagementFactory,
     ItemBrandFactory,
     ItemFactory,
+    MealPlanAccessRequestFactory,
+    MealPlanFactory,
+    MealPlanMemberFactory,
+    MealPlanTemplateFactory,
     PlaceFactory,
     StorageLocationFactory,
     StorageLocationShelfFactory,
@@ -69,3 +77,23 @@ def storage_shelf_item() -> StorageShelfItem:
 @fixture
 def storage_location_shelf() -> StorageLocationShelf:
     return StorageLocationShelfFactory()
+
+
+@fixture
+def meal_plan() -> MealPlan:
+    return MealPlanFactory()
+
+
+@fixture
+def meal_plan_template() -> MealPlanTemplate:
+    return MealPlanTemplateFactory()
+
+
+@fixture
+def meal_plan_member() -> MealPlanMember:
+    return MealPlanMemberFactory()
+
+
+@fixture
+def meal_plan_access_request() -> MealPlanAccessRequest:
+    return MealPlanAccessRequestFactory()
