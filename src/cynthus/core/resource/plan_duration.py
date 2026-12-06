@@ -64,8 +64,14 @@ class PlanDuration(BaseModel):
         return MealPlanFeature.CUSTOM_DURATION if self.is_advanced else None
 
     def end_date(self, start: date) -> date:
-        """The last day of a plan that starts on ``start`` (inclusive)"""
+        """The last day of a plan that starts on ``start`` (inclusive); a plan that would pass the last supported date is refused"""
 
+        try:
+            return self._end_date(start)
+        except (OverflowError, ValueError) as error:
+            raise InvalidPlanDuration('the plan would end after the last supported date') from error
+
+    def _end_date(self, start: date) -> date:
         if self.kind is PlanDurationKind.WEEK:
             return start + timedelta(days=6)
 

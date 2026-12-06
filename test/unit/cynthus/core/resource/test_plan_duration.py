@@ -126,3 +126,14 @@ def _assert_rule(raised, error_class):
 
     assert error['type'] == 'value_error'
     assert isinstance(error['ctx']['error'], error_class)
+
+
+@pytest.mark.parametrize('duration', [
+    PlanDuration(kind='week'),
+    PlanDuration(kind='month'),
+    PlanDuration(kind='year'),
+    PlanDuration(kind='custom', days=366),
+])
+def test_an_end_past_the_last_supported_date_is_refused(duration):
+    with pytest.raises(InvalidPlanDuration, match='last supported date'):
+        duration.end_date(date(9999, 12, 31))

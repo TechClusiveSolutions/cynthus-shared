@@ -44,7 +44,7 @@ class MealFrequency(BaseModel):
         if self.kind is not MealFrequencyKind.CUSTOM:
             expected = predefined_slots(self.kind)
 
-            if self.slots and self.slots != expected:
+            if 'slots' in self.model_fields_set and self.slots != expected:
                 raise InvalidMealFrequency(f'{self.kind.value} has its own slots')
 
             # The model is frozen; fill the predefined slots once, while it is built

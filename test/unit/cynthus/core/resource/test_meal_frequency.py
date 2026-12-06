@@ -138,3 +138,11 @@ def _assert_rule(raised, error_class):
 
     assert error['type'] == 'value_error'
     assert isinstance(error['ctx']['error'], error_class)
+
+
+@pytest.mark.parametrize('slots', [[], ()])
+def test_explicitly_empty_slots_on_a_predefined_kind_are_refused(slots):
+    with pytest.raises(ValidationError) as raised:
+        MealFrequency(kind='three_a_day', slots=slots)
+
+    _assert_rule(raised, InvalidMealFrequency)
