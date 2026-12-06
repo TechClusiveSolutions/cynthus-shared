@@ -137,3 +137,38 @@ def _assert_rule(raised, error_class):
 def test_an_end_past_the_last_supported_date_is_refused(duration):
     with pytest.raises(InvalidPlanDuration, match='last supported date'):
         duration.end_date(date(9999, 12, 31))
+
+
+@pytest.mark.parametrize('kind, days, start, end', [
+    ('week', None, date(9999, 12, 1), date(9999, 12, 7)),
+    ('week', None, date(9999, 12, 25), date(9999, 12, 31)),
+    ('month', None, date(9999, 11, 30), date(9999, 12, 29)),
+    ('month', None, date(9999, 12, 1), date(9999, 12, 31)),
+    ('month', None, date(9999, 1, 31), date(9999, 2, 28)),
+    ('year', None, date(9998, 2, 28), date(9999, 2, 27)),
+    ('year', None, date(9999, 1, 1), date(9999, 12, 31)),
+    ('custom', 1, date(9999, 12, 31), date(9999, 12, 31)),
+    ('custom', 2, date(9999, 12, 30), date(9999, 12, 31)),
+    ('custom', 366, date(9998, 12, 31), date(9999, 12, 31)),
+])
+def test_a_period_that_ends_by_the_last_supported_date_is_accepted(kind, days, start, end):
+    duration = PlanDuration(kind=kind, days=days) if days else PlanDuration(kind=kind)
+
+    assert duration.end_date(start) == end
+
+
+@pytest.mark.parametrize('kind, days, start', [
+    ('week', None, date(9999, 12, 26)),
+    ('week', None, date(9999, 12, 31)),
+    ('month', None, date(9999, 12, 2)),
+    ('month', None, date(9999, 12, 31)),
+    ('year', None, date(9999, 1, 2)),
+    ('year', None, date(9999, 12, 31)),
+    ('custom', 2, date(9999, 12, 31)),
+    ('custom', 366, date(9999, 1, 1)),
+])
+def test_a_period_that_ends_after_the_last_supported_date_is_refused(kind, days, start):
+    duration = PlanDuration(kind=kind, days=days) if days else PlanDuration(kind=kind)
+
+    with pytest.raises(InvalidPlanDuration, match='last supported date'):
+        duration.end_date(start)

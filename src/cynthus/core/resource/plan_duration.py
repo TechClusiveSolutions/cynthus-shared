@@ -24,6 +24,13 @@ def _add_months(start: date, months: int) -> date:
 
     total = start.month - 1 + months
     year, month = start.year + total // 12, total % 12 + 1
+    if year > date.max.year:
+        # The day after the period is in year 10000; only 10000-01-01 leaves the period ending on date.max
+        if year == date.max.year + 1 and month == 1 and start.day == 1:
+            return date.max
+
+        raise OverflowError('the period ends after the last supported date')
+
     last_day = calendar.monthrange(year, month)[1]
 
     if start.day > last_day:

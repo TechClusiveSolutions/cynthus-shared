@@ -224,12 +224,42 @@ def test_assigning_a_duration_re_derives_the_end_date(workspace):
 def test_assigning_a_start_off_the_week_start_day_is_refused(workspace):
     plan = _plan(workspace)
 
+    before = plan.model_dump()
+
     with pytest.raises(ValidationError):
         plan.start_date = date(2026, 12, 9)
+
+    assert plan.model_dump() == before
 
 
 def test_assigning_a_recurrence_until_before_the_start_is_refused(workspace):
     plan = _plan(workspace)
 
+    before = plan.model_dump()
+
     with pytest.raises(ValidationError):
         plan.recurrence = PlanRecurrence(kind='repeat', until=date(2026, 12, 1))
+
+    assert plan.model_dump() == before
+
+
+def test_assigning_a_start_whose_end_passes_the_last_supported_date_is_refused_and_keeps_the_plan(workspace):
+    plan = _plan(workspace, duration=PlanDuration(kind='custom', days=10))
+    before = plan.model_dump()
+
+    with pytest.raises(ValidationError) as raised:
+        plan.start_date = date(9999, 12, 25)
+
+    assert isinstance(raised.value.errors()[0]['ctx']['error'], InvalidPlanDuration)
+    assert plan.model_dump() == before
+    assert plan.end_date == plan.duration.end_date(plan.start_date)
+
+
+def test_assigning_a_duration_whose_end_passes_the_last_supported_date_is_refused_and_keeps_the_plan(workspace):
+    plan = _plan(workspace, start_date=date(9999, 12, 20), duration=PlanDuration(kind='custom', days=5))
+    before = plan.model_dump()
+
+    with pytest.raises(ValidationError):
+        plan.duration = PlanDuration(kind='custom', days=20)
+
+    assert plan.model_dump() == before
