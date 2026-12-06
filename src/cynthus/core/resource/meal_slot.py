@@ -48,6 +48,9 @@ class MealSlot(BaseModel):
             return value
 
         if isinstance(value, time):
+            if value.tzinfo is not None:
+                raise InvalidMealFrequency('a slot time has no time zone')
+
             if value.second or value.microsecond:
                 raise InvalidMealFrequency('a slot time has no seconds')
 

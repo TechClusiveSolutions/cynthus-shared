@@ -1,6 +1,6 @@
 """MealSlot unit tests for the Cynthus project"""
 
-from datetime import time
+from datetime import time, timezone
 
 import pytest
 from pydantic import ValidationError
@@ -60,6 +60,13 @@ def _assert_rule(raised, error_class):
 
 def test_a_time_object_is_accepted():
     assert MealSlot(label="Lunch", position=1, time_of_day=time(12, 30)).time_of_day == time(12, 30)
+
+
+def test_a_time_object_with_a_time_zone_is_refused():
+    with pytest.raises(ValidationError) as raised:
+        MealSlot(label="Lunch", position=1, time_of_day=time(12, 30, tzinfo=timezone.utc))
+
+    _assert_rule(raised, InvalidMealFrequency)
 
 
 @pytest.mark.parametrize("value", [time(12, 30, 15), time(12, 30, 0, 5)])

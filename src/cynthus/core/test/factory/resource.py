@@ -137,14 +137,14 @@ class MealPlanTemplateFactory(factory.Factory):
 
 
 class MealPlanMemberFactory(factory.Factory):
-    """The creator of a plan as its super admin; pass ``plan_id=`` and ``user_id=`` for a given plan"""
+    """The non-owner creator of a plan, as its manager; pass ``plan_id=`` and ``user_id=`` for a given plan"""
 
     class Meta:
         model = MealPlanMember
 
     plan_id = factory.LazyFunction(lambda: MealPlanFactory().id_)
     user_id = factory.Faker('uuid4', cast_to=None)
-    role = PlanRole.PLAN_SUPER_ADMIN
+    role = PlanRole.PLAN_MANAGER
     source = MemberSource.CREATOR
 
 

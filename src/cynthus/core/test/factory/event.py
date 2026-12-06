@@ -122,7 +122,7 @@ class MealPlanCreatedEventFactory(MealEventFactory):
         'workspace_id': str(o.workspace.id_),
         'owner_id': str(o.resource.owner_id),
         'created_by': str(o.resource.created_by),
-        'frequency': {'kind': o.resource.frequency.kind.value},
+        'frequency': o.resource.frequency.model_dump(mode='json'),
         'visibility': o.resource.visibility.value,
     })
 
@@ -151,7 +151,7 @@ class MealPlanMemberCreatedEventFactory(MealEventFactory):
         'member_id': str(uuid4()),
         'plan_id': str(o.resource.id_),
         'user_id': str(o.user.id_),
-        'role': 'plan_super_admin',
+        'role': 'plan_manager',
         'source': 'creator',
         'status': 'active',
     })
