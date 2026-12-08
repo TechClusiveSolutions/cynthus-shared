@@ -3,8 +3,9 @@ from .access_request_status import AccessRequestStatus
 from .attendee import Attendee
 from .engagement import Engagement
 from .invalid_meal_frequency import InvalidMealFrequency
-from .invalid_plan_duration import InvalidPlanDuration
+from .invalid_plan_cadence import InvalidPlanCadence
 from .invalid_recurrence import InvalidRecurrence
+from .invalid_schedule_days import InvalidScheduleDays
 from .item import Item
 from .item_action import ItemAction
 from .item_brand import ItemBrand
@@ -16,19 +17,21 @@ from .meal_plan_access_request import ACCESS_REQUEST_LIFETIME, MealPlanAccessReq
 from .meal_plan_feature import MealPlanFeature
 from .meal_plan_member import MealPlanMember
 from .meal_plan_template import MealPlanTemplate
+from .meal_schedule import MealSchedule
+from .meal_schedule_configuration import STANDARD_CONFIGURATIONS, MealScheduleConfiguration, configuration_for
+from .meal_schedule_template import MealScheduleTemplate
 from .meal_slot import MealSlot
 from .member_source import MemberSource
 from .member_status import MemberStatus
 from .place import Place
 from .plan_access_rule import PlanAccessRule
-from .plan_duration import PlanDuration
-from .plan_duration_kind import PlanDurationKind
+from .plan_cadence import PlanCadence
 from .plan_permission import PlanPermission
-from .plan_recurrence import PlanRecurrence
 from .plan_role import PlanRole
 from .plan_visibility import PlanVisibility
 from .recurrence_kind import RecurrenceKind
 from .resource import Resource
+from .schedule_days import ScheduleDays
 from .shelf_fill_order import ShelfFillOrder
 from .storage_location import StorageLocation
 from .storage_location_shelf import StorageLocationShelf
@@ -36,3 +39,4 @@ from .storage_location_type import StorageLocationType
 from .storage_shelf import StorageShelf
 from .storage_shelf_item import StorageShelfItem
 from .workspace_resource import WorkspaceResource
+from .yearly_date import YearlyDate

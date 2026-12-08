@@ -20,6 +20,9 @@ from ...event import (
     MealPlanMemberDeletedEvent,
     MealPlanMemberUpdatedEvent,
     MealPlanUpdatedEvent,
+    MealScheduleCreatedEvent,
+    MealScheduleDeletedEvent,
+    MealScheduleUpdatedEvent,
     SystemEvent,
     UserEvent,
 )
@@ -41,6 +44,9 @@ from ..factory import (
     MealPlanMemberDeletedEventFactory,
     MealPlanMemberUpdatedEventFactory,
     MealPlanUpdatedEventFactory,
+    MealScheduleCreatedEventFactory,
+    MealScheduleDeletedEventFactory,
+    MealScheduleUpdatedEventFactory,
     SystemEventFactory,
     UserEventFactory,
 )
@@ -139,3 +145,18 @@ def meal_plan_access_request_updated_event() -> MealPlanAccessRequestUpdatedEven
 @fixture
 def meal_plan_access_request_deleted_event() -> MealPlanAccessRequestDeletedEvent:
     return MealPlanAccessRequestDeletedEventFactory()
+
+
+@fixture
+def meal_schedule_created_event() -> MealScheduleCreatedEvent:
+    return MealScheduleCreatedEventFactory()
+
+
+@fixture
+def meal_schedule_updated_event() -> MealScheduleUpdatedEvent:
+    return MealScheduleUpdatedEventFactory()
+
+
+@fixture
+def meal_schedule_deleted_event() -> MealScheduleDeletedEvent:
+    return MealScheduleDeletedEventFactory()

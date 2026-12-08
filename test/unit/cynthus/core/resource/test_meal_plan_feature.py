@@ -6,10 +6,10 @@ from cynthus.core.resource import MealPlanFeature
 
 
 def test_values():
-    assert [member.value for member in MealPlanFeature] == ['custom_duration', 'custom_interval']
+    assert [member.value for member in MealPlanFeature] == ['custom_cadence', 'custom_schedule', 'extended_span']
 
 
-@pytest.mark.parametrize('value', ['custom_duration', 'custom_interval'])
+@pytest.mark.parametrize('value', ['custom_cadence', 'custom_schedule', 'extended_span'])
 def test_is_a_string_enum(value):
     assert MealPlanFeature(value) == value
     assert isinstance(MealPlanFeature(value), str)
