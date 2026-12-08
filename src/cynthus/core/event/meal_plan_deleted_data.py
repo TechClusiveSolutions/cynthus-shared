@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -17,6 +17,6 @@ class MealPlanDeletedData(BaseModel):
     workspace_id: str | None = None
     owner_id: str | None = None
     created_by: str | None = None
-    frequency: dict[str, Any] | None = None
+    cadence: Literal['daily', 'weekly', 'yearly', 'custom'] | None = None
+    cycle_count: int | None = None
     visibility: Literal['workspace', 'private'] | None = None
-    series_id: str | None = None

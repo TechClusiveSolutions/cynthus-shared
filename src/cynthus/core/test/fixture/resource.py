@@ -11,6 +11,9 @@ from ...resource import (
     MealPlanAccessRequest,
     MealPlanMember,
     MealPlanTemplate,
+    MealSchedule,
+    MealScheduleConfiguration,
+    MealScheduleTemplate,
     Place,
     StorageLocation,
     StorageLocationShelf,
@@ -26,6 +29,9 @@ from ..factory import (
     MealPlanFactory,
     MealPlanMemberFactory,
     MealPlanTemplateFactory,
+    MealScheduleConfigurationFactory,
+    MealScheduleFactory,
+    MealScheduleTemplateFactory,
     PlaceFactory,
     StorageLocationFactory,
     StorageLocationShelfFactory,
@@ -97,3 +103,18 @@ def meal_plan_member() -> MealPlanMember:
 @fixture
 def meal_plan_access_request() -> MealPlanAccessRequest:
     return MealPlanAccessRequestFactory()
+
+
+@fixture
+def meal_schedule() -> MealSchedule:
+    return MealScheduleFactory()
+
+
+@fixture
+def meal_schedule_configuration() -> MealScheduleConfiguration:
+    return MealScheduleConfigurationFactory()
+
+
+@fixture
+def meal_schedule_template() -> MealScheduleTemplate:
+    return MealScheduleTemplateFactory()

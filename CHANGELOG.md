@@ -10,6 +10,8 @@ version and date.
 
 ## [Unreleased]
 
+- Meal plan cadence and schedules (issue 202, ADR-015 Amendment 1), breaking against 0.21.0: `MealPlan` has `start_date`, `end_date`, `cadence` (`PlanCadence`) and the computed `cycle_count`; `duration`, `frequency`, `week_start`, `recurrence`, `series_id`, `series_index` and `place_id` are gone, with `PlanDuration`, `PlanDurationKind`, `PlanRecurrence` and `InvalidPlanDuration`. New: `MealSchedule`, `ScheduleDays`, `YearlyDate`, `MealScheduleConfiguration` with `STANDARD_CONFIGURATIONS` (seven free options, with the new kinds `breakfast_only`, `lunch_only` and `breakfast_and_dinner`; a predefined kind accepts meal times), `MealScheduleTemplate`, `InvalidPlanCadence`, `InvalidScheduleDays` and the three meal schedule events. `MealSlot.time_of_day` is now `starts_at`, with a new `ends_at`; `MealPlanTemplate` holds a cadence, a span and schedules; `MealPlanFeature` is `custom_cadence`, `custom_schedule` and `extended_span`; plan created, updated and deleted event data drop `frequency` and `series_id` and gain `cadence` and `cycle_count`.
+
 ## [0.21.0] - 2026-12-06
 
 - Meal plan model (issue 163, ADR-015): `MealPlan`, `MealPlanTemplate`, `MealPlanMember` and `MealPlanAccessRequest` with `PlanDuration`, `MealFrequency`, `MealSlot`, `PlanRecurrence`, `PlanRole`, `PlanPermission`, `PlanAccessRule`, `PlanVisibility`, `MealPlanFeature` and their enums and errors; `WeekStart` and `User.week_start`; `MealEvent`, `MealEventRequest` and nine plan, member and access request events; `MealService`; the token claim `workspace_owner_id` (D12); factories and fixtures. Guide: `docs/cynthus/core/meal_plan.md`.

@@ -11,7 +11,7 @@ from cynthus.core.resource import StorageLocation
 from cynthus.core.system import Tenant, Workspace
 from cynthus.core.user import User
 
-_DATA = {'plan_id': 'p-1', 'horizon': 'week', 'start_date': '2026-12-07', 'end_date': '2026-12-13', 'meal_count': 21, 'astri_assisted': False}
+_DATA = {'plan_id': 'p-1', 'cadence': 'weekly', 'horizon': 'week', 'start_date': '2026-12-07', 'end_date': '2026-12-13', 'meal_count': 21, 'astri_assisted': False}
 
 
 def _make(data):
@@ -82,7 +82,7 @@ def test_missing_data_field_fails_at_creation(missing):
 def test_schema_2_fields_are_optional_and_present():
     fields = MealPlanCreatedData.model_fields
 
-    for field in ('workspace_id', 'owner_id', 'created_by', 'frequency', 'visibility', 'series_id'):
+    for field in ('workspace_id', 'owner_id', 'created_by', 'visibility'):
         assert field in fields
         assert fields[field].is_required() is False
 
@@ -90,3 +90,26 @@ def test_schema_2_fields_are_optional_and_present():
 def test_visibility_must_be_a_plan_visibility():
     with pytest.raises(ValidationError):
         _make({**_DATA, 'visibility': 'public'})
+
+
+def test_data_carries_the_cadence_and_not_the_old_fields():
+    fields = MealPlanCreatedData.model_fields
+
+    assert {'cadence', 'cycle_count'} <= set(fields)
+    assert not {'frequency', 'series_id'} & set(fields)
+
+
+@pytest.mark.parametrize('cadence, cycle_count', [('weekly', 8), ('custom', None)])
+def test_cadence_and_cycle_count_are_kept(cadence, cycle_count):
+    event = _make({**_DATA, 'cadence': cadence, 'cycle_count': cycle_count})
+    parsed = event.parsed_data(MealPlanCreatedData)
+
+    assert (parsed.cadence, parsed.cycle_count) == (cadence, cycle_count)
+
+
+@pytest.mark.parametrize('extra', [
+    {'frequency': {'kind': 'one_a_day'}}, {'series_id': 's-1'}, {'cadence': 5}, {'cycle_count': 'many'},
+])
+def test_old_fields_and_wrong_types_are_refused(extra):
+    with pytest.raises(ValidationError):
+        _make({**_DATA, **extra})

@@ -11,26 +11,35 @@ from .meal_slot import MealSlot
 MAX_CUSTOM_SLOTS = 48
 
 PREDEFINED_SLOTS: dict[MealFrequencyKind, tuple[str, ...]] = {
+    MealFrequencyKind.BREAKFAST_ONLY: ('Breakfast',),
+    MealFrequencyKind.LUNCH_ONLY: ('Lunch',),
     MealFrequencyKind.ONE_A_DAY: ('Dinner',),
     MealFrequencyKind.TWO_A_DAY: ('Lunch', 'Dinner'),
+    MealFrequencyKind.BREAKFAST_AND_DINNER: ('Breakfast', 'Dinner'),
     MealFrequencyKind.THREE_A_DAY: ('Breakfast', 'Lunch', 'Dinner'),
     MealFrequencyKind.THREE_AND_SNACKS: ('Breakfast', 'Snack', 'Lunch', 'Snack', 'Dinner'),
 }
 
 
 def predefined_slots(kind: MealFrequencyKind) -> tuple[MealSlot, ...]:
-    """The slots of a predefined kind, in order, with no times of day"""
+    """The slots of a predefined kind, in order, with no times"""
 
     return tuple(
         MealSlot(label=label, position=index) for index, label in enumerate(PREDEFINED_SLOTS[kind], start=1)
     )
 
 
+def _shape(slots: tuple[MealSlot, ...]) -> list[tuple[str, int]]:
+    """The labels and positions of slots, which is what a predefined kind fixes"""
+
+    return [(slot.label, slot.position) for slot in slots]
+
+
 class MealFrequency(BaseModel):
     """
         The meals of a day in a meal plan
 
-        A predefined kind fills its own slots; a custom kind needs 1 to 48 slots at positions 1 to n, kept in position order. The wire form is
+        A predefined kind fills its own slots, and may be given them with times: the labels and positions are fixed, the times are free. A custom kind needs 1 to 48 slots at positions 1 to n, kept in position order. The wire form is
         ``{"kind": ..., "slots": [...]}``, and ``{"kind": "three_a_day"}`` is enough for a predefined kind.
     """
 
@@ -44,11 +53,13 @@ class MealFrequency(BaseModel):
         if self.kind is not MealFrequencyKind.CUSTOM:
             expected = predefined_slots(self.kind)
 
-            if 'slots' in self.model_fields_set and self.slots != expected:
+            given = tuple(sorted(self.slots, key=lambda slot: slot.position))
+
+            if 'slots' in self.model_fields_set and _shape(given) != _shape(expected):
                 raise InvalidMealFrequency(f'{self.kind.value} has its own slots')
 
-            # The model is frozen; fill the predefined slots once, while it is built
-            self.__dict__['slots'] = expected
+            # The model is frozen; fill or order the slots once, while it is built
+            self.__dict__['slots'] = given or expected
 
             return self
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -19,10 +19,10 @@ class MealPlanCreatedData(BaseModel):
     end_date: date
     meal_count: int
     astri_assisted: bool
+    cadence: Literal['daily', 'weekly', 'yearly', 'custom']
 
     workspace_id: str | None = None
     owner_id: str | None = None
     created_by: str | None = None
-    frequency: dict[str, Any] | None = None
     visibility: Literal['workspace', 'private'] | None = None
-    series_id: str | None = None
+    cycle_count: int | None = None

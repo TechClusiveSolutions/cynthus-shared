@@ -49,6 +49,12 @@ from .meal_plan_member_updated_data import MealPlanMemberUpdatedData
 from .meal_plan_member_updated_event import MealPlanMemberUpdatedEvent
 from .meal_plan_updated_data import MealPlanUpdatedData
 from .meal_plan_updated_event import MealPlanUpdatedEvent
+from .meal_schedule_created_data import MealScheduleCreatedData
+from .meal_schedule_created_event import MealScheduleCreatedEvent
+from .meal_schedule_deleted_data import MealScheduleDeletedData
+from .meal_schedule_deleted_event import MealScheduleDeletedEvent
+from .meal_schedule_updated_data import MealScheduleUpdatedData
+from .meal_schedule_updated_event import MealScheduleUpdatedEvent
 from .partner_event import PartnerEvent
 from .partner_service_list_filters_data import PartnerServiceListFiltersData
 from .partner_service_list_item_data import PartnerServiceListItemData

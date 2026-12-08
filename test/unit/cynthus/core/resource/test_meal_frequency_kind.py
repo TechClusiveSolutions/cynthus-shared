@@ -6,10 +6,12 @@ from cynthus.core.resource import MealFrequencyKind
 
 
 def test_values():
-    assert [member.value for member in MealFrequencyKind] == ['one_a_day', 'two_a_day', 'three_a_day', 'three_and_snacks', 'custom']
+    assert sorted(member.value for member in MealFrequencyKind) == sorted(
+        ['breakfast_only', 'lunch_only', 'one_a_day', 'two_a_day', 'breakfast_and_dinner', 'three_a_day',
+         'three_and_snacks', 'custom'])
 
 
-@pytest.mark.parametrize('value', ['one_a_day', 'two_a_day', 'three_a_day', 'three_and_snacks', 'custom'])
+@pytest.mark.parametrize('value', ['breakfast_only', 'lunch_only', 'one_a_day', 'two_a_day', 'breakfast_and_dinner', 'three_a_day', 'three_and_snacks', 'custom'])
 def test_is_a_string_enum(value):
     assert MealFrequencyKind(value) == value
     assert isinstance(MealFrequencyKind(value), str)

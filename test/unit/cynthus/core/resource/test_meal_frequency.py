@@ -8,8 +8,11 @@ from pydantic import ValidationError
 from cynthus.core.resource import InvalidMealFrequency, MealFrequency, MealFrequencyKind, MealSlot
 
 PREDEFINED = {
+    'breakfast_only': ['Breakfast'],
+    'lunch_only': ['Lunch'],
     'one_a_day': ['Dinner'],
     'two_a_day': ['Lunch', 'Dinner'],
+    'breakfast_and_dinner': ['Breakfast', 'Dinner'],
     'three_a_day': ['Breakfast', 'Lunch', 'Dinner'],
     'three_and_snacks': ['Breakfast', 'Snack', 'Lunch', 'Snack', 'Dinner'],
 }
@@ -26,7 +29,7 @@ def test_predefined_kinds_fill_their_slots(kind, labels):
     assert frequency.kind == MealFrequencyKind(kind)
     assert [slot.label for slot in frequency.slots] == labels
     assert [slot.position for slot in frequency.slots] == list(range(1, len(labels) + 1))
-    assert all(slot.time_of_day is None for slot in frequency.slots)
+    assert all(slot.starts_at is None and slot.ends_at is None for slot in frequency.slots)
     assert all(isinstance(slot, MealSlot) for slot in frequency.slots)
 
 
@@ -53,12 +56,12 @@ def test_custom_accepts_1_to_48_slots(count):
 
 def test_custom_slots_may_have_times():
     frequency = MealFrequency(kind='custom', slots=[
-        {'label': 'Early', 'position': 1, 'time_of_day': '06:15'},
+        {'label': 'Early', 'position': 1, 'starts_at': '06:15', 'ends_at': '07:00'},
         {'label': 'Late', 'position': 2},
     ])
 
-    assert frequency.slots[0].time_of_day == time(6, 15)
-    assert frequency.slots[1].time_of_day is None
+    assert (frequency.slots[0].starts_at, frequency.slots[0].ends_at) == (time(6, 15), time(7, 0))
+    assert frequency.slots[1].starts_at is None
 
 
 def test_custom_slots_come_back_sorted_by_position():
@@ -107,7 +110,7 @@ def test_custom_without_slots_is_refused():
 
 def test_a_bad_time_is_refused():
     with pytest.raises(ValidationError) as raised:
-        MealFrequency(kind='custom', slots=[{'label': 'A', 'position': 1, 'time_of_day': '25:00'}])
+        MealFrequency(kind='custom', slots=[{'label': 'A', 'position': 1, 'starts_at': '25:00'}])
 
     _assert_rule(raised, InvalidMealFrequency)
 
@@ -144,5 +147,45 @@ def _assert_rule(raised, error_class):
 def test_explicitly_empty_slots_on_a_predefined_kind_are_refused(slots):
     with pytest.raises(ValidationError) as raised:
         MealFrequency(kind='three_a_day', slots=slots)
+
+    _assert_rule(raised, InvalidMealFrequency)
+
+
+# D8: a predefined kind fixes labels and positions; its slots may carry times
+
+
+def _timed(labels):
+    return [{'label': label, 'position': n, 'starts_at': f'{n + 6:02d}:00', 'ends_at': f'{n + 6:02d}:30'}
+            for n, label in enumerate(labels, start=1)]
+
+
+@pytest.mark.parametrize('kind, labels', PREDEFINED.items())
+@pytest.mark.parametrize('step', [1, -1], ids=['in-order', 'reversed'])
+def test_a_predefined_kind_accepts_its_own_slots_with_times(kind, labels, step):
+    frequency = MealFrequency(kind=kind, slots=_timed(labels)[::step])
+
+    assert [slot.label for slot in frequency.slots] == labels
+    assert [slot.position for slot in frequency.slots] == list(range(1, len(labels) + 1))
+    assert [slot.starts_at for slot in frequency.slots] == [time(n + 6) for n in range(1, len(labels) + 1)]
+    assert [slot.ends_at for slot in frequency.slots] == [time(n + 6, 30) for n in range(1, len(labels) + 1)]
+    assert MealFrequency.model_validate(frequency.model_dump(mode='json')) == frequency
+
+
+@pytest.mark.parametrize('kind, labels', PREDEFINED.items())
+@pytest.mark.parametrize('wrong', ['label', 'position', 'extra', 'missing'])
+def test_a_predefined_kind_refuses_another_label_position_or_count(kind, labels, wrong):
+    slots = _timed(labels)
+
+    if wrong == 'label':
+        slots[0]['label'] = 'Brunch'
+    elif wrong == 'position':
+        slots[-1]['position'] = len(labels) + 1
+    elif wrong == 'extra':
+        slots.append({'label': labels[-1], 'position': len(labels) + 1})
+    else:
+        slots.pop()
+
+    with pytest.raises(ValidationError) as raised:
+        MealFrequency(kind=kind, slots=slots)
 
     _assert_rule(raised, InvalidMealFrequency)
