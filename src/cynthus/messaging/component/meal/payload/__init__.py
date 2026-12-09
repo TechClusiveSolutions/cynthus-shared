@@ -32,3 +32,8 @@ from .plan.meal_plan_due import MealPlanDuePayload
 from .plan.meal_plan_requested import MealPlanRequestedPayload
 from .plan.meal_plan_responded import MealPlanRespondedPayload
 from .plan.meal_plan_updated import MealPlanUpdatedPayload
+
+# Meal Schedules
+from .schedule.meal_schedule_created import MealScheduleCreatedPayload
+from .schedule.meal_schedule_deleted import MealScheduleDeletedPayload
+from .schedule.meal_schedule_updated import MealScheduleUpdatedPayload

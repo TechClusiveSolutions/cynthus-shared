@@ -8,7 +8,7 @@ from .....common import SignalPayload
 
 
 class MealPlanDuePayload(SignalPayload):
-    """Represents the payload part of an internal.meal.plan.access_expiry_due or internal.meal.plan.recurrence_due signal message"""
+    """Represents the payload part of an internal.meal.plan.access_expiry_due signal message"""
 
     schema_version: int = Field(default=1, ge=1, description='Version of this payload contract')
 

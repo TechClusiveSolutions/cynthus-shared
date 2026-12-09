@@ -1,4 +1,4 @@
-"""MealPlan unit tests for the Cynthus project"""
+"""MealPlan unit tests for the Cynthus project (AC2, AC3)"""
 
 from datetime import date
 from uuid import uuid4
@@ -7,25 +7,22 @@ import pytest
 from pydantic import ValidationError
 
 from cynthus.core.resource import (
-    InvalidPlanDuration,
-    InvalidRecurrence,
-    MealFrequency,
+    InvalidPlanCadence,
     MealPlan,
+    MealPlanFeature,
     PlanAccessRule,
-    PlanDuration,
-    PlanRecurrence,
+    PlanCadence,
     PlanRole,
     PlanVisibility,
-    RecurrenceKind,
-    WeekStart,
     WorkspaceResource,
 )
 from cynthus.core.system import Tenant, Workspace
 from cynthus.core.user import User
 
-MONDAY = date(2026, 12, 7)
-SUNDAY = date(2026, 12, 6)
+TUESDAY = date(2027, 4, 6)
+SUNDAY = date(2027, 4, 11)
 OWNER = uuid4()
+STANDARD = [PlanCadence.DAILY, PlanCadence.WEEKLY, PlanCadence.YEARLY]
 
 
 @pytest.fixture(scope='module')
@@ -36,15 +33,25 @@ def workspace():
     return Workspace(name='W00001', tenant=tenant, owner=user)
 
 
-def _plan(workspace, **changes):
+def _values(workspace, **changes):
     values = {
-        'name': 'Week one', 'workspace': workspace, 'owner_id': OWNER, 'created_by': OWNER,
-        'duration': PlanDuration(kind='week'), 'frequency': MealFrequency(kind='three_a_day'),
-        'start_date': MONDAY, 'week_start': WeekStart.MONDAY,
+        'name': 'Spring', 'workspace': workspace, 'owner_id': OWNER, 'created_by': OWNER,
+        'start_date': TUESDAY, 'end_date': date(2027, 5, 31), 'cadence': PlanCadence.WEEKLY,
     }
     values.update(changes)
 
-    return MealPlan(**values)
+    return values
+
+
+def _plan(workspace, **changes):
+    return MealPlan(**_values(workspace, **changes))
+
+
+def _assert_cadence_rule(raised):
+    error = raised.value.errors()[0]
+
+    assert error['type'] == 'value_error'
+    assert isinstance(error['ctx']['error'], InvalidPlanCadence)
 
 
 def test_is_a_workspace_resource(workspace):
@@ -53,72 +60,22 @@ def test_is_a_workspace_resource(workspace):
     assert isinstance(plan, WorkspaceResource)
     assert plan.workspace == workspace
     assert plan.deleted_at is None
-
-
-def test_defaults(workspace):
-    plan = _plan(workspace)
-
     assert plan.visibility == PlanVisibility.WORKSPACE
-    assert plan.recurrence.kind == RecurrenceKind.NONE
-    assert (plan.series_id, plan.series_index, plan.place_id) == (None, None, None)
 
 
-@pytest.mark.parametrize('duration, start, week_start, end', [
-    ({'kind': 'week'}, MONDAY, 'monday', date(2026, 12, 13)),
-    ({'kind': 'week'}, SUNDAY, 'sunday', date(2026, 12, 12)),
-    ({'kind': 'month'}, date(2026, 2, 15), 'monday', date(2026, 3, 14)),
-    ({'kind': 'month'}, date(2028, 1, 31), 'sunday', date(2028, 2, 29)),
-    ({'kind': 'year'}, date(2028, 2, 29), 'monday', date(2029, 2, 28)),
-    ({'kind': 'custom', 'days': 1}, date(2026, 12, 9), 'monday', date(2026, 12, 9)),
-    ({'kind': 'custom', 'days': 14}, date(2026, 12, 9), 'sunday', date(2026, 12, 22)),
-])
-def test_end_date_is_derived(workspace, duration, start, week_start, end):
-    plan = _plan(workspace, duration=PlanDuration(**duration), start_date=start, week_start=week_start)
-
-    assert plan.end_date == end
+@pytest.mark.parametrize('field', [
+    'place_id', 'week_start', 'duration', 'frequency', 'recurrence', 'series_id', 'series_index'])
+def test_removed_fields(field):
+    assert field not in MealPlan.model_fields
 
 
-def test_a_matching_end_date_is_accepted(workspace):
-    assert _plan(workspace, end_date=date(2026, 12, 13)).end_date == date(2026, 12, 13)
+@pytest.mark.parametrize('missing', ['name', 'owner_id', 'created_by', 'start_date', 'end_date', 'cadence'])
+def test_required_fields(workspace, missing):
+    values = _values(workspace)
+    del values[missing]
 
-
-@pytest.mark.parametrize('end', [date(2026, 12, 12), date(2026, 12, 14), MONDAY])
-def test_a_wrong_end_date_is_refused(workspace, end):
-    with pytest.raises(ValidationError) as raised:
-        _plan(workspace, end_date=end)
-
-    _assert_rule(raised, InvalidPlanDuration)
-
-
-@pytest.mark.parametrize('start, week_start', [(MONDAY, WeekStart.MONDAY), (SUNDAY, WeekStart.SUNDAY)])
-def test_a_week_plan_starting_on_its_week_start_is_accepted(workspace, start, week_start):
-    plan = _plan(workspace, start_date=start, week_start=week_start)
-
-    assert plan.start_date.weekday() == week_start.weekday
-    assert plan.week_start == week_start
-
-
-@pytest.mark.parametrize('start, week_start', [
-    (SUNDAY, WeekStart.MONDAY),
-    (MONDAY, WeekStart.SUNDAY),
-    (date(2026, 12, 9), WeekStart.MONDAY),
-    (date(2026, 12, 9), WeekStart.SUNDAY),
-])
-def test_a_week_plan_not_starting_on_its_week_start_is_refused(workspace, start, week_start):
-    with pytest.raises(ValidationError) as raised:
-        _plan(workspace, start_date=start, week_start=week_start)
-
-    _assert_rule(raised, InvalidPlanDuration)
-
-
-@pytest.mark.parametrize('duration', [{'kind': 'month'}, {'kind': 'year'}, {'kind': 'custom', 'days': 5}])
-def test_other_durations_may_start_on_any_day(workspace, duration):
-    assert _plan(workspace, duration=PlanDuration(**duration), start_date=date(2026, 12, 9)).start_date
-
-
-def test_week_start_must_be_sunday_or_monday(workspace):
     with pytest.raises(ValidationError):
-        _plan(workspace, week_start='tuesday')
+        MealPlan(**values)
 
 
 @pytest.mark.parametrize('name', ['x', 'x' * 100])
@@ -126,49 +83,114 @@ def test_name_length_bounds_are_accepted(workspace, name):
     assert _plan(workspace, name=name).name == name
 
 
-@pytest.mark.parametrize('name', ['', 'x' * 101, None])
-def test_bad_names_are_refused(workspace, name):
+@pytest.mark.parametrize('changes', [
+    {'name': ''}, {'name': 'x' * 101}, {'name': None}, {'owner_id': 'nope'}, {'created_by': 'nope'},
+    {'start_date': None}, {'end_date': None}, {'end_date': ''}, {'cadence': None}, {'cadence': ''},
+    {'cadence': 'monthly'}, {'visibility': 'public'},
+])
+def test_bad_values_are_refused(workspace, changes):
     with pytest.raises(ValidationError):
-        _plan(workspace, name=name)
+        _plan(workspace, **changes)
 
 
-def test_a_recurrence_until_before_the_start_is_refused(workspace):
+def test_an_end_before_the_start_is_refused(workspace):
+    with pytest.raises(ValidationError, match='the plan ends before it starts') as raised:
+        _plan(workspace, end_date=date(2027, 4, 5))
+
+    _assert_cadence_rule(raised)
+
+
+@pytest.mark.parametrize('start', [TUESDAY, SUNDAY])
+def test_a_weekly_plan_may_start_on_any_day(workspace, start):
+    assert _plan(workspace, start_date=start).start_date == start
+
+
+@pytest.mark.parametrize('cadence', list(PlanCadence))
+def test_cycle_count_is_the_cadence_cycles(workspace, cadence):
+    plan = _plan(workspace, cadence=cadence)
+
+    assert plan.cycle_count == cadence.cycles(plan.start_date, plan.end_date)
+    assert plan.model_dump()['cycle_count'] == plan.cycle_count
+
+
+def test_cycle_count_follows_an_assignment(workspace):
+    plan = _plan(workspace)
+    assert plan.cycle_count == 8
+
+    plan.end_date = TUESDAY
+
+    assert plan.cycle_count == 1
+
+
+@pytest.mark.parametrize('cadence', list(PlanCadence))
+@pytest.mark.parametrize('mode', ['python', 'json'])
+def test_a_dump_round_trips(workspace, cadence, mode):
+    plan = _plan(workspace, cadence=cadence)
+    dumped = plan.model_dump(mode=mode)
+
+    assert MealPlan.model_validate(dumped).model_dump(mode=mode) == dumped
+
+
+@pytest.mark.parametrize('cadence', STANDARD)
+def test_a_one_day_plan_on_the_last_date_builds(workspace, cadence):
+    plan = _plan(workspace, cadence=cadence, start_date=date.max, end_date=date.max)
+
+    assert plan.cycle_count == 1
+    assert plan.required_features == set()
+
+
+@pytest.mark.parametrize('start, end, extended', [
+    (date(2027, 1, 1), date(2031, 12, 31), False),
+    (date(2027, 1, 1), date(2032, 1, 1), True),
+    (date(2028, 2, 29), date(2033, 2, 28), False),
+    (date(2028, 2, 29), date(2033, 3, 1), True),
+    (date(9999, 1, 1), date.max, False),
+    (date(9995, 1, 1), date.max, False),
+    (date(9996, 6, 15), date.max, False),
+    (date(9994, 1, 1), date.max, True),
+])
+def test_extended_span(workspace, start, end, extended):
+    plan = _plan(workspace, start_date=start, end_date=end)
+
+    assert plan.required_features == ({MealPlanFeature.EXTENDED_SPAN} if extended else set())
+
+
+def test_a_custom_cadence_needs_its_feature(workspace):
+    plan = _plan(workspace, cadence=PlanCadence.CUSTOM)
+
+    assert plan.required_features == {MealPlanFeature.CUSTOM_CADENCE}
+    assert plan.cycle_count is None
+
+
+def test_a_long_custom_plan_needs_both_features(workspace):
+    plan = _plan(workspace, cadence=PlanCadence.CUSTOM, end_date=date(2040, 1, 1))
+
+    assert plan.required_features == {MealPlanFeature.CUSTOM_CADENCE, MealPlanFeature.EXTENDED_SPAN}
+
+
+@pytest.mark.parametrize('field, value', [
+    ('end_date', date(2027, 4, 5)),
+    ('start_date', date(2027, 6, 1)),
+    ('cadence', 'monthly'),
+    ('name', ''),
+])
+def test_a_refused_assignment_leaves_the_plan_as_it_was(workspace, field, value):
+    plan = _plan(workspace)
+    before = plan.model_dump()
+
+    with pytest.raises(ValidationError):
+        setattr(plan, field, value)
+
+    assert plan.model_dump() == before
+
+
+def test_assigning_an_end_before_the_start_names_the_rule(workspace):
+    plan = _plan(workspace)
+
     with pytest.raises(ValidationError) as raised:
-        _plan(workspace, recurrence=PlanRecurrence(kind='repeat', until=date(2026, 12, 1)))
+        plan.end_date = date(2027, 4, 5)
 
-    _assert_rule(raised, InvalidRecurrence)
-
-
-def test_a_valid_recurrence_is_kept(workspace):
-    plan = _plan(workspace, recurrence=PlanRecurrence(kind='repeat', count=4))
-
-    assert plan.recurrence.count == 4
-
-
-def test_series_fields(workspace):
-    series = uuid4()
-    plan = _plan(workspace, series_id=series, series_index=0, place_id=series)
-
-    assert (plan.series_id, plan.series_index, plan.place_id) == (series, 0, series)
-
-
-def test_a_negative_series_index_is_refused(workspace):
-    with pytest.raises(ValidationError):
-        _plan(workspace, series_index=-1)
-
-
-def test_private_visibility(workspace):
-    assert _plan(workspace, visibility='private').visibility == PlanVisibility.PRIVATE
-
-
-def test_the_frequency_wire_form_is_accepted(workspace):
-    assert len(_plan(workspace, frequency={'kind': 'one_a_day'}).frequency.slots) == 1
-
-
-@pytest.mark.parametrize('field', ['owner_id', 'created_by'])
-def test_ids_must_be_uuids(workspace, field):
-    with pytest.raises(ValidationError):
-        _plan(workspace, **{field: 'not-a-uuid'})
+    _assert_cadence_rule(raised)
 
 
 def test_access_rule_for_the_plan_owner(workspace):
@@ -193,73 +215,4 @@ def test_access_rule_for_a_role_holder(workspace):
 
 
 def test_access_rule_when_the_workspace_owner_is_unknown(workspace):
-    rule = _plan(workspace).access_rule(uuid4(), None, None)
-
-    assert rule.is_owner is False
-
-
-def _assert_rule(raised, error_class):
-    """The first error is a value error raised by the named rule"""
-
-    error = raised.value.errors()[0]
-
-    assert error['type'] == 'value_error'
-    assert isinstance(error['ctx']['error'], error_class)
-
-
-def test_assigning_a_start_date_re_derives_the_end_date(workspace):
-    plan = _plan(workspace)
-    plan.start_date = date(2026, 12, 14)
-
-    assert plan.end_date == date(2026, 12, 20)
-
-
-def test_assigning_a_duration_re_derives_the_end_date(workspace):
-    plan = _plan(workspace)
-    plan.duration = PlanDuration(kind='month')
-
-    assert plan.end_date == date(2027, 1, 6)
-
-
-def test_assigning_a_start_off_the_week_start_day_is_refused(workspace):
-    plan = _plan(workspace)
-
-    before = plan.model_dump()
-
-    with pytest.raises(ValidationError):
-        plan.start_date = date(2026, 12, 9)
-
-    assert plan.model_dump() == before
-
-
-def test_assigning_a_recurrence_until_before_the_start_is_refused(workspace):
-    plan = _plan(workspace)
-
-    before = plan.model_dump()
-
-    with pytest.raises(ValidationError):
-        plan.recurrence = PlanRecurrence(kind='repeat', until=date(2026, 12, 1))
-
-    assert plan.model_dump() == before
-
-
-def test_assigning_a_start_whose_end_passes_the_last_supported_date_is_refused_and_keeps_the_plan(workspace):
-    plan = _plan(workspace, duration=PlanDuration(kind='custom', days=10))
-    before = plan.model_dump()
-
-    with pytest.raises(ValidationError) as raised:
-        plan.start_date = date(9999, 12, 25)
-
-    assert isinstance(raised.value.errors()[0]['ctx']['error'], InvalidPlanDuration)
-    assert plan.model_dump() == before
-    assert plan.end_date == plan.duration.end_date(plan.start_date)
-
-
-def test_assigning_a_duration_whose_end_passes_the_last_supported_date_is_refused_and_keeps_the_plan(workspace):
-    plan = _plan(workspace, start_date=date(9999, 12, 20), duration=PlanDuration(kind='custom', days=5))
-    before = plan.model_dump()
-
-    with pytest.raises(ValidationError):
-        plan.duration = PlanDuration(kind='custom', days=20)
-
-    assert plan.model_dump() == before
+    assert _plan(workspace).access_rule(uuid4(), None, None).is_owner is False

@@ -85,3 +85,163 @@ def test_json_round_trip_preserves_the_payload(payload_class):
     payload = payload_class(**valid())
 
     assert payload_class.model_validate_json(payload.model_dump_json()) == payload
+
+
+# Schema 3: cadence, cycle_count and schedule_count replace frequency, series_id and horizon
+
+def v3(**overrides):
+    values = dict(schema_version=3, plan_id='plan-1', start_date=date(2027, 1, 18), end_date=date(2027, 1, 24),
+                  meal_count=21, astri_assisted=False, cadence='weekly', cycle_count=8, schedule_count=2)
+    values.update(overrides)
+
+    return values
+
+
+def test_schema_3_builds_and_round_trips(payload_class):
+    payload = payload_class(**v3())
+
+    assert (payload.cadence, payload.cycle_count, payload.schedule_count) == ('weekly', 8, 2)
+    assert payload.horizon is None
+    assert payload_class.model_validate_json(payload.model_dump_json()) == payload
+    assert payload_class.model_validate(payload.model_dump()) == payload
+
+
+@pytest.mark.parametrize('cadence', ['daily', 'weekly', 'yearly'])
+def test_schema_3_accepts_each_fixed_cadence(payload_class, cadence):
+    assert payload_class(**v3(cadence=cadence)).cadence == cadence
+
+
+def test_schema_3_custom_cadence_with_no_cycle_count_builds(payload_class):
+    payload = payload_class(**v3(cadence='custom', cycle_count=None))
+
+    assert (payload.cadence, payload.cycle_count) == ('custom', None)
+
+
+def test_schema_3_cycle_count_may_be_left_out(payload_class):
+    values = v3(cadence='custom')
+    del values['cycle_count']
+
+    assert payload_class(**values).cycle_count is None
+
+
+@pytest.mark.parametrize('cadence', ['monthly', '', None, 5])
+def test_schema_3_refuses_an_unknown_cadence(payload_class, cadence):
+    with pytest.raises(ValidationError):
+        payload_class(**v3(cadence=cadence))
+
+
+@pytest.mark.parametrize('field', ['cadence', 'schedule_count'])
+def test_schema_3_requires_cadence_and_schedule_count(payload_class, field):
+    values = v3()
+    del values[field]
+
+    with pytest.raises(ValidationError):
+        payload_class(**values)
+
+
+@pytest.mark.parametrize('field', ['plan_id', 'start_date', 'end_date', 'meal_count', 'astri_assisted'])
+def test_schema_3_keeps_the_other_required_fields(payload_class, field):
+    values = v3()
+    del values[field]
+
+    with pytest.raises(ValidationError):
+        payload_class(**values)
+
+
+@pytest.mark.parametrize('cycle_count', [0, -1])
+def test_schema_3_cycle_count_must_be_one_or_more(payload_class, cycle_count):
+    with pytest.raises(ValidationError):
+        payload_class(**v3(cycle_count=cycle_count))
+
+
+def test_schema_3_schedule_count_cannot_be_negative(payload_class):
+    with pytest.raises(ValidationError):
+        payload_class(**v3(schedule_count=-1))
+
+
+def test_schema_3_schedule_count_zero_is_accepted(payload_class):
+    assert payload_class(**v3(schedule_count=0)).schedule_count == 0
+
+
+@pytest.mark.parametrize('field, value', [('cycle_count', 'many'), ('schedule_count', 'two'), ('meal_count', 'many')])
+def test_schema_3_refuses_wrong_types(payload_class, field, value):
+    with pytest.raises(ValidationError):
+        payload_class(**v3(**{field: value}))
+
+
+@pytest.mark.parametrize('field, value', [
+    ('frequency', {'kind': 'three_a_day'}), ('series_id', 'series-1'), ('horizon', 'week'),
+])
+def test_schema_3_refuses_the_dropped_fields_with_a_value(payload_class, field, value):
+    with pytest.raises(ValueError, match=field):
+        payload_class(**v3(**{field: value}))
+
+
+@pytest.mark.parametrize('field', ['frequency', 'series_id', 'horizon'])
+def test_schema_3_accepts_the_dropped_fields_as_none(payload_class, field):
+    assert getattr(payload_class(**v3(**{field: None})), field) is None
+
+
+@pytest.mark.parametrize('field, value', [('frequency', {}), ('series_id', ''), ('horizon', '')])
+def test_schema_3_refuses_falsy_values_that_are_not_none(payload_class, field, value):
+    with pytest.raises(ValueError, match=field):
+        payload_class(**v3(**{field: value}))
+
+
+def test_schema_4_follows_the_schema_3_rules(payload_class):
+    with pytest.raises(ValueError, match='horizon'):
+        payload_class(**v3(schema_version=4, horizon='week'))
+
+    with pytest.raises(ValidationError):
+        payload_class(**{k: v for k, v in v3(schema_version=4).items() if k != 'cadence'})
+
+
+def test_schema_3_keeps_the_schema_2_optional_fields(payload_class):
+    payload = payload_class(**v3(workspace_id='w-1', owner_id='u-1', created_by='u-1', visibility='private'))
+
+    assert (payload.workspace_id, payload.owner_id, payload.created_by, payload.visibility) == (
+        'w-1', 'u-1', 'u-1', 'private')
+
+
+def test_schema_3_ignores_unknown_fields(payload_class):
+    assert not hasattr(payload_class(**v3(future='x')), 'future')
+
+
+@pytest.mark.parametrize('version', [1, 2])
+def test_lower_schemas_still_need_a_horizon(payload_class, version):
+    values = valid()
+    del values['horizon']
+
+    with pytest.raises(ValidationError):
+        payload_class(**{**values, 'schema_version': version})
+
+
+@pytest.mark.parametrize('version', [1, 2])
+def test_lower_schemas_still_accept_frequency_and_series_id(payload_class, version):
+    payload = payload_class(**{**valid(), 'schema_version': version, 'frequency': {'kind': 'one_a_day'},
+                               'series_id': 's-1'})
+
+    assert (payload.frequency, payload.series_id) == ({'kind': 'one_a_day'}, 's-1')
+
+
+@pytest.mark.parametrize('version', [1, 2])
+def test_lower_schemas_do_not_need_the_new_fields(payload_class, version):
+    payload = payload_class(**{**valid(), 'schema_version': version})
+
+    assert (payload.cadence, payload.cycle_count, payload.schedule_count) == (None, None, None)
+
+
+@pytest.mark.parametrize('version', [1, 2])
+def test_lower_schemas_may_carry_the_new_fields(payload_class, version):
+    payload = payload_class(**{**valid(), 'schema_version': version, 'cadence': 'daily', 'schedule_count': 1})
+
+    assert (payload.cadence, payload.schedule_count) == ('daily', 1)
+
+
+def test_schema_3_custom_cadence_with_a_cycle_count_is_refused(payload_class):
+    with pytest.raises(ValueError, match='cycle_count'):
+        payload_class(**v3(cadence='custom', cycle_count=8))
+
+
+def test_schema_3_weekly_cadence_with_a_cycle_count_builds(payload_class):
+    assert payload_class(**v3(cadence='weekly', cycle_count=8)).cycle_count == 8

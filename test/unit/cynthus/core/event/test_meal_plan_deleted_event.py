@@ -11,7 +11,7 @@ from cynthus.core.resource import StorageLocation
 from cynthus.core.system import Tenant, Workspace
 from cynthus.core.user import User
 
-_DATA = {'plan_id': 'p-1'}
+_DATA = {'plan_id': 'p-1', 'schedule_count': 0}
 
 
 def _make(data):
@@ -73,7 +73,7 @@ def test_data_with_an_extra_field_fails_at_creation():
         _make({**_DATA, 'not_a_field': 1})
 
 
-@pytest.mark.parametrize('missing', list(_DATA))
+@pytest.mark.parametrize('missing', [key for key in _DATA if key != 'schedule_count'])
 def test_missing_data_field_fails_at_creation(missing):
     with pytest.raises(ValidationError, match=missing):
         _make({key: value for key, value in _DATA.items() if key != missing})
@@ -82,7 +82,7 @@ def test_missing_data_field_fails_at_creation(missing):
 def test_schema_2_fields_are_optional_and_present():
     fields = MealPlanDeletedData.model_fields
 
-    for field in ('workspace_id', 'owner_id', 'created_by', 'frequency', 'visibility', 'series_id'):
+    for field in ('workspace_id', 'owner_id', 'created_by', 'cadence', 'cycle_count', 'visibility'):
         assert field in fields
         assert fields[field].is_required() is False
 
@@ -90,3 +90,55 @@ def test_schema_2_fields_are_optional_and_present():
 def test_visibility_must_be_a_plan_visibility():
     with pytest.raises(ValidationError):
         _make({**_DATA, 'visibility': 'public'})
+
+
+def test_data_has_no_old_fields():
+    assert not {'frequency', 'series_id'} & set(MealPlanDeletedData.model_fields)
+
+
+@pytest.mark.parametrize('cadence, cycle_count', [('weekly', 8), ('custom', None), (None, None)])
+def test_cadence_and_cycle_count_are_kept(cadence, cycle_count):
+    parsed = _make({**_DATA, 'cadence': cadence, 'cycle_count': cycle_count}).parsed_data(MealPlanDeletedData)
+
+    assert (parsed.cadence, parsed.cycle_count) == (cadence, cycle_count)
+
+
+@pytest.mark.parametrize('extra', [
+    {'frequency': {'kind': 'one_a_day'}}, {'series_id': 's-1'}, {'cadence': 5}, {'cycle_count': 'many'},
+])
+def test_old_fields_and_wrong_types_are_refused(extra):
+    with pytest.raises(ValidationError):
+        _make({**_DATA, **extra})
+
+
+def test_data_has_no_horizon_and_carries_the_schedule_count():
+    fields = MealPlanDeletedData.model_fields
+
+    assert 'horizon' not in fields
+    assert 'schedule_count' in fields
+
+
+def test_a_horizon_is_refused():
+    with pytest.raises(ValidationError):
+        _make({**_DATA, 'horizon': 'week'})
+
+
+@pytest.mark.parametrize('count', [0, 3])
+def test_the_schedule_count_is_kept(count):
+    parsed = _make({**_DATA, 'schedule_count': count}).parsed_data(MealPlanDeletedData)
+
+    assert parsed.schedule_count == count
+
+
+@pytest.mark.parametrize('count', [-1, 'two'])
+def test_a_bad_schedule_count_is_refused(count):
+    with pytest.raises(ValidationError):
+        _make({**_DATA, 'schedule_count': count})
+
+
+def test_a_cycle_count_of_zero_is_refused():
+    if 'cycle_count' not in MealPlanDeletedData.model_fields:
+        pytest.skip('this data model has no cycle_count')
+
+    with pytest.raises(ValidationError, match='cycle_count'):
+        _make({**_DATA, 'cycle_count': 0})

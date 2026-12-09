@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 import factory
 
 from ...resource import (
+    STANDARD_CONFIGURATIONS,
     Attendee,
     Engagement,
     Item,
@@ -16,11 +17,14 @@ from ...resource import (
     MealPlanAccessRequest,
     MealPlanMember,
     MealPlanTemplate,
+    MealSchedule,
+    MealScheduleConfiguration,
+    MealScheduleTemplate,
     MemberSource,
     Place,
-    PlanDuration,
-    PlanDurationKind,
+    PlanCadence,
     PlanRole,
+    ScheduleDays,
     StorageLocation,
     StorageLocationShelf,
     StorageLocationType,
@@ -110,7 +114,7 @@ class StorageLocationShelfFactory(factory.Factory):
 
 
 class MealPlanFactory(factory.Factory):
-    """A one-week plan, three meals a day, owned and made by the workspace owner and starting on a Monday"""
+    """A weekly plan of one week from Monday 7 December 2026, owned and made by the workspace owner"""
 
     class Meta:
         model = MealPlan
@@ -119,9 +123,48 @@ class MealPlanFactory(factory.Factory):
     workspace = factory.SubFactory(WorkspaceFactory)
     owner_id = factory.SelfAttribute('workspace.owner.id_')
     created_by = factory.SelfAttribute('owner_id')
-    duration = factory.LazyFunction(lambda: PlanDuration(kind=PlanDurationKind.WEEK))
-    frequency = factory.LazyFunction(lambda: MealFrequency(kind=MealFrequencyKind.THREE_A_DAY))
+    cadence = PlanCadence.WEEKLY
     start_date = date(2026, 12, 7)
+    end_date = date(2026, 12, 13)
+
+
+class MealScheduleConfigurationFactory(factory.Factory):
+    """The standard configurations, one after the other in their order"""
+
+    class Meta:
+        model = MealScheduleConfiguration
+
+    class Params:
+        standard = factory.Iterator(STANDARD_CONFIGURATIONS)
+
+    kind = factory.LazyAttribute(lambda o: o.standard.kind)
+    name = factory.LazyAttribute(lambda o: o.standard.name)
+    slots = factory.LazyAttribute(lambda o: o.standard.slots)
+
+
+class MealScheduleFactory(factory.Factory):
+    """Three meals a day, Monday to Friday, for the workspace owner; pass ``plan_id=`` for a given plan"""
+
+    class Meta:
+        model = MealSchedule
+
+    name = factory.Sequence(lambda n: f'Schedule {n}')
+    workspace = factory.SubFactory(WorkspaceFactory)
+    plan_id = factory.LazyAttribute(lambda o: MealPlanFactory(workspace=o.workspace).id_)
+    configuration = factory.LazyFunction(lambda: MealFrequency(kind=MealFrequencyKind.THREE_A_DAY))
+    days = factory.LazyFunction(lambda: ScheduleDays(weekdays=(0, 1, 2, 3, 4)))
+    attendee_ids = factory.LazyAttribute(lambda o: (o.workspace.owner.id_,))
+    position = 1
+
+
+class MealScheduleTemplateFactory(factory.Factory):
+    class Meta:
+        model = MealScheduleTemplate
+
+    name = factory.Sequence(lambda n: f'Schedule template {n}')
+    configuration = factory.LazyFunction(lambda: MealFrequency(kind=MealFrequencyKind.THREE_A_DAY))
+    days = factory.LazyFunction(lambda: ScheduleDays(weekdays=(0, 1, 2, 3, 4)))
+    position = 1
 
 
 class MealPlanTemplateFactory(factory.Factory):
@@ -132,8 +175,9 @@ class MealPlanTemplateFactory(factory.Factory):
     workspace = factory.SubFactory(WorkspaceFactory)
     owner_id = factory.SelfAttribute('workspace.owner.id_')
     created_by = factory.SelfAttribute('owner_id')
-    duration = factory.LazyFunction(lambda: PlanDuration(kind=PlanDurationKind.WEEK))
-    frequency = factory.LazyFunction(lambda: MealFrequency(kind=MealFrequencyKind.THREE_A_DAY))
+    cadence = PlanCadence.WEEKLY
+    span_days = 7
+    schedules = factory.LazyFunction(lambda: (MealScheduleTemplateFactory(),))
 
 
 class MealPlanMemberFactory(factory.Factory):

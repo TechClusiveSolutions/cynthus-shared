@@ -26,11 +26,14 @@ from ...event import (
     MealPlanMemberDeletedEvent,
     MealPlanMemberUpdatedEvent,
     MealPlanUpdatedEvent,
+    MealScheduleCreatedEvent,
+    MealScheduleDeletedEvent,
+    MealScheduleUpdatedEvent,
     SystemEvent,
     UserEvent,
 )
 from ...resource import ACCESS_REQUEST_LIFETIME
-from .resource import MealPlanFactory, StorageLocationFactory
+from .resource import MealPlanFactory, MealScheduleFactory, StorageLocationFactory
 from .system import TenantFactory, WorkspaceFactory
 
 
@@ -114,7 +117,6 @@ class MealPlanCreatedEventFactory(MealEventFactory):
 
     data = factory.LazyAttribute(lambda o: {
         'plan_id': str(o.resource.id_),
-        'horizon': o.resource.duration.kind.value,
         'start_date': o.resource.start_date.isoformat(),
         'end_date': o.resource.end_date.isoformat(),
         'meal_count': 0,
@@ -122,7 +124,9 @@ class MealPlanCreatedEventFactory(MealEventFactory):
         'workspace_id': str(o.workspace.id_),
         'owner_id': str(o.resource.owner_id),
         'created_by': str(o.resource.created_by),
-        'frequency': o.resource.frequency.model_dump(mode='json'),
+        'cadence': o.resource.cadence.value,
+        'cycle_count': o.resource.cycle_count,
+        'schedule_count': 0,
         'visibility': o.resource.visibility.value,
     })
 
@@ -217,3 +221,42 @@ class MealPlanAccessRequestDeletedEventFactory(MealEventFactory):
 
     action = EventAction.DELETED
     data = factory.LazyAttribute(lambda o: {'request_id': str(uuid4()), 'plan_id': str(o.resource.id_)})
+
+
+class MealScheduleCreatedEventFactory(MealEventFactory):
+    """The creation of a meal schedule of the event's workspace"""
+
+    class Meta:
+        model = MealScheduleCreatedEvent
+
+    resource = factory.SubFactory(MealScheduleFactory, workspace=factory.SelfAttribute('..workspace'))
+    data = factory.LazyAttribute(lambda o: {
+        'schedule_id': str(o.resource.id_),
+        'plan_id': str(o.resource.plan_id),
+        'workspace_id': str(o.workspace.id_),
+        'configuration_kind': o.resource.configuration.kind.value,
+        'attendee_ids': [str(attendee_id) for attendee_id in o.resource.attendee_ids],
+        'position': o.resource.position,
+    })
+
+
+class MealScheduleUpdatedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealScheduleUpdatedEvent
+
+    resource = factory.SubFactory(MealScheduleFactory, workspace=factory.SelfAttribute('..workspace'))
+    action = EventAction.UPDATED
+    data = factory.LazyAttribute(lambda o: {
+        'schedule_id': str(o.resource.id_),
+        'plan_id': str(o.resource.plan_id),
+        'updated_fields': ['name'],
+    })
+
+
+class MealScheduleDeletedEventFactory(MealEventFactory):
+    class Meta:
+        model = MealScheduleDeletedEvent
+
+    resource = factory.SubFactory(MealScheduleFactory, workspace=factory.SelfAttribute('..workspace'))
+    action = EventAction.DELETED
+    data = factory.LazyAttribute(lambda o: {'schedule_id': str(o.resource.id_), 'plan_id': str(o.resource.plan_id)})

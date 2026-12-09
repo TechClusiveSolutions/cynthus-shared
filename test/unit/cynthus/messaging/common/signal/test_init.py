@@ -22,6 +22,9 @@ EXPORTS = [
     'PublicMealRatingDeletedSignal',
     'PublicMealRatingUpdatedSignal',
     'PublicMealRecipesAssociatedSignal',
+    'PublicMealScheduleCreatedSignal',
+    'PublicMealScheduleDeletedSignal',
+    'PublicMealScheduleUpdatedSignal',
     'PublicMealSuggestionAcceptedSignal',
     'PublicMealSuggestionGeneratedSignal',
     'PublicMealSuggestionRejectedSignal',
@@ -46,4 +49,4 @@ def test_every_concrete_signal_has_a_unique_name():
     package = importlib.import_module('cynthus.messaging.common.signal')
     signals = [getattr(package, name) for name in EXPORTS if name.startswith('PublicMeal')]
 
-    assert len({signal.name for signal in signals}) == len(signals) == 17
+    assert len({signal.name for signal in signals}) == len(signals) == 20

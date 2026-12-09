@@ -15,7 +15,6 @@ from cynthus.messaging.component.meal import (
     MealPlanAccessRevokedMessage,
     MealPlanAccessRevokedPayload,
     MealPlanDuePayload,
-    MealPlanRecurrenceDueMessage,
     MealPlanRequestedMessage,
     MealPlanRequestedPayload,
     MealPlanRespondedMessage,
@@ -45,9 +44,8 @@ class MealPlanSignalFactory:
 
     _BUILD = {
         'requested': (MealPlanRequestedMessage, MealPlanRequestedPayload,
-                      {'operation': 'create', 'data': {'name': 'School week', 'duration': {'kind': 'week'},
-                                                       'frequency': {'kind': 'three_a_day'},
-                                                       'start_date': '2027-01-18'}}),
+                      {'operation': 'create', 'data': {'name': 'School week', 'cadence': 'weekly',
+                                                       'start_date': '2027-01-18', 'end_date': '2027-03-14'}}),
         'responded': (MealPlanRespondedMessage, MealPlanRespondedPayload,
                       {'operation': 'create', 'status': 201, 'result': {'plan_id': _PLAN}}),
         'access_requested': (MealPlanAccessRequestedMessage, MealPlanAccessRequestedPayload,
@@ -65,7 +63,6 @@ class MealPlanSignalFactory:
                            {'plan_id': _PLAN, 'workspace_id': _WS, 'user_id': _MEMBER, 'role': 'plan_manager',
                             'reason': 'revoked', 'revoked_by': _OWNER}),
         'access_expiry_due': (MealPlanAccessExpiryDueMessage, MealPlanDuePayload, {'due_on': '2027-01-15'}),
-        'recurrence_due': (MealPlanRecurrenceDueMessage, MealPlanDuePayload, {'due_on': '2027-01-15'}),
     }
 
     @classmethod
@@ -102,7 +99,3 @@ class MealPlanSignalFactory:
     @classmethod
     def access_expiry_due(cls, **overrides: Any) -> MealPlanAccessExpiryDueMessage:
         return cls.build('access_expiry_due', **overrides)
-
-    @classmethod
-    def recurrence_due(cls, **overrides: Any) -> MealPlanRecurrenceDueMessage:
-        return cls.build('recurrence_due', **overrides)
