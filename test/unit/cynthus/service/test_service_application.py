@@ -12,6 +12,7 @@ from cynthus.core.service import InventoryService, ProfileService
 from cynthus.messaging.subscriber import ReceivedSignal
 from cynthus.messaging.subscription import (
     CoreInventorySignalSubscription,
+    CoreMealSignalSubscription,
     CoreProfileSignalSubscription,
     CoreRecipeSignalSubscription,
 )
@@ -602,3 +603,19 @@ def test_the_health_of_a_module_without_a_service_has_no_service_id(parts):
 
     with TestClient(application) as client:
         assert 'service_id' not in client.get('/signal/health').json()
+
+
+def test_an_application_builds_with_the_meal_subscription(parts):
+    with TestClient(build(name='Meal', subscription=CoreMealSignalSubscription()).initialize()):
+        pass
+
+    assert [call.args[1] for call in parts.subscriber.subscribe.call_args_list] == ['cynthus-sub-core-meal']
+
+
+def test_the_meal_module_is_subscribed_over_the_broker(parts):
+    with TestClient(hosted(make_module('Meal', CoreMealSignalSubscription())).initialize()):
+        pass
+
+    names = [call.args[1] for call in parts.subscriber.subscribe.call_args_list]
+
+    assert names == ['cynthus-sub-core-meal']

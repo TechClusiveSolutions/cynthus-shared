@@ -166,7 +166,7 @@ A `MealPlanAccessRequest` holds `plan_id`, `requestor_id`, `requested_role`, `st
 
 `MealService` has the id `10000000-1000-1000-1000-100000000006`, the name `Meal` and the domain `core`. It builds `MealEvent` and `MealEventRequest`. The events, each with a data model that refuses extra fields and holds ids as strings, with no names or emails:
 
-- `MealPlanCreatedEvent`, `MealPlanUpdatedEvent`, `MealPlanDeletedEvent`. Created and updated data carry `cadence` and `cycle_count`.
+- `MealPlanCreatedEvent`, `MealPlanUpdatedEvent`, `MealPlanDeletedEvent`. Created, updated and deleted data carry `cadence`, `cycle_count` and `schedule_count` (required on created); none carries `horizon`.
 - `MealScheduleCreatedEvent`, `MealScheduleUpdatedEvent`, `MealScheduleDeletedEvent`. Their data carry `schedule_id` and `plan_id`.
 - `MealPlanMemberCreatedEvent`, `MealPlanMemberUpdatedEvent`, `MealPlanMemberDeletedEvent`.
 - `MealPlanAccessRequestCreatedEvent`, `MealPlanAccessRequestUpdatedEvent`, `MealPlanAccessRequestDeletedEvent`.

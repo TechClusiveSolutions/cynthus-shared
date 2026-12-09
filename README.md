@@ -50,6 +50,7 @@ None for the library. The settings belong to the services that use it; the signa
 - [`docs/cynthus/messaging/index.md`](docs/cynthus/messaging/index.md): signals, topics, subscriptions and the broker.
 - [`docs/cynthus/security/index.md`](docs/cynthus/security/index.md): tokens and permissions.
 - [`docs/cynthus/core/index.md`](docs/cynthus/core/index.md): the core model, Redis and logging helpers.
+- [`docs/cynthus/messaging/component/meal/schedule.md`](docs/cynthus/messaging/component/meal/schedule.md): the meal schedule signals.
 - [`docs/cynthus/core/meal_plan.md`](docs/cynthus/core/meal_plan.md): meal plans and their schedules.
 - [`docs/cynthus/service/index.md`](docs/cynthus/service/index.md): the shared service application.
 - [`CHANGELOG.md`](CHANGELOG.md): what changed in each release.

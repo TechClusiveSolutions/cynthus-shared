@@ -7,7 +7,6 @@ from .meal_plan_access_requested import MealPlanAccessRequestedMessage
 from .meal_plan_access_revoked import MealPlanAccessRevokedMessage
 from .meal_plan_created import MealPlanCreatedMessage
 from .meal_plan_deleted import MealPlanDeletedMessage
-from .meal_plan_recurrence_due import MealPlanRecurrenceDueMessage
 from .meal_plan_requested import MealPlanRequestedMessage
 from .meal_plan_responded import MealPlanRespondedMessage
 from .meal_plan_updated import MealPlanUpdatedMessage
@@ -19,6 +18,11 @@ from .meal_rating_updated import MealRatingUpdatedMessage
 
 # Meal Recipes
 from .meal_recipe_associated import MealRecipesAssociatedMessage
+
+# Meal Schedules
+from .meal_schedule_created import MealScheduleCreatedMessage
+from .meal_schedule_deleted import MealScheduleDeletedMessage
+from .meal_schedule_updated import MealScheduleUpdatedMessage
 
 # Meal Suggestions
 from .meal_suggestion_accepted import MealSuggestionAcceptedMessage

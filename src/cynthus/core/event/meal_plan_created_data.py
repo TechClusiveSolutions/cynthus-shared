@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class MealPlanCreatedData(BaseModel):
@@ -14,15 +14,15 @@ class MealPlanCreatedData(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
     plan_id: str
-    horizon: str
     start_date: date
     end_date: date
     meal_count: int
     astri_assisted: bool
     cadence: Literal['daily', 'weekly', 'yearly', 'custom']
+    schedule_count: int = Field(ge=0)
 
     workspace_id: str | None = None
     owner_id: str | None = None
     created_by: str | None = None
     visibility: Literal['workspace', 'private'] | None = None
-    cycle_count: int | None = None
+    cycle_count: int | None = Field(default=None, ge=1)

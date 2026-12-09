@@ -16,7 +16,6 @@ from .decision_reason import DecisionReason
 from .domain_type import SignalDomainType
 from .energy_level import EnergyLevel
 from .internal_meal_plan_access_expiry_due import InternalMealPlanAccessExpiryDueSignal
-from .internal_meal_plan_recurrence_due import InternalMealPlanRecurrenceDueSignal
 from .lifecycle_action import LifecycleAction
 from .message import SignalMessage
 from .payload import SignalPayload
@@ -80,6 +79,11 @@ from .public_meal_rating_updated import PublicMealRatingUpdatedSignal
 
 # Meal Recipes
 from .public_meal_recipes_associated import PublicMealRecipesAssociatedSignal
+
+# Meal Schedules
+from .public_meal_schedule_created import PublicMealScheduleCreatedSignal
+from .public_meal_schedule_deleted import PublicMealScheduleDeletedSignal
+from .public_meal_schedule_updated import PublicMealScheduleUpdatedSignal
 
 # Meal Suggestions
 from .public_meal_suggestion_accepted import PublicMealSuggestionAcceptedSignal
