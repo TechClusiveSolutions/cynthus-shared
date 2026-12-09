@@ -1,5 +1,6 @@
 """Schema 3 rules shared by the meal plan created, updated and deleted payloads"""
 
+from collections.abc import Mapping
 from typing import Any, Iterable
 
 from pydantic import TypeAdapter, ValidationError
@@ -35,7 +36,7 @@ def check_plan_schema(payload: Any, required: Iterable[str]) -> None:
 def refuse_retired_input(data: Any) -> Any:
     """Raise ``ValueError`` when raw input of schema 3 or more carries a retired field, even on a class that has no such field"""
 
-    if isinstance(data, dict):
+    if isinstance(data, Mapping):
         try:
             version = _SCHEMA_VERSION.validate_python(data.get('schema_version'))
         except ValidationError:

@@ -1,5 +1,8 @@
 """Tests for cynthus.messaging.component.meal.payload.part.plan_schema (refuse_retired_input)."""
 
+from collections import UserDict
+from types import MappingProxyType
+
 import pytest
 
 from cynthus.messaging.component.meal.payload.part.plan_schema import refuse_retired_input
@@ -70,5 +73,26 @@ def test_a_version_that_converts_to_an_int_of_3_or_more_is_checked(version, fiel
 @pytest.mark.parametrize('version', ['2', 2.0])
 def test_a_version_that_converts_to_2_passes(version):
     data = {'schema_version': version, 'horizon': 'week'}
+
+    assert refuse_retired_input(data) is data
+
+
+WRAPPERS = [UserDict, MappingProxyType]
+
+
+@pytest.mark.parametrize('wrap', WRAPPERS)
+@pytest.mark.parametrize('field', RETIRED)
+def test_other_mappings_at_schema_3_with_a_retired_field_are_refused(wrap, field):
+    with pytest.raises(ValueError, match=f'no longer carries {field}'):
+        refuse_retired_input(wrap({'schema_version': 3, field: 'x'}))
+
+
+@pytest.mark.parametrize('wrap', WRAPPERS)
+@pytest.mark.parametrize('values', [
+    {'schema_version': 2, 'horizon': 'week'}, {'schema_version': 3, 'horizon': None},
+    {'schema_version': 3, 'plan_id': 'p'},
+])
+def test_other_mappings_that_are_fine_pass_through_unchanged(wrap, values):
+    data = wrap(values)
 
     assert refuse_retired_input(data) is data
