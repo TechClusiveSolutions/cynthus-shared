@@ -85,3 +85,70 @@ def test_json_round_trip_preserves_the_payload(payload_class):
     payload = payload_class(**valid())
 
     assert payload_class.model_validate_json(payload.model_dump_json()) == payload
+
+
+# Schema 3
+
+def v3(**overrides):
+    return {**dict(schema_version=3, plan_id='plan-1', cadence='weekly', cycle_count=8, schedule_count=2), **overrides}
+
+
+def test_schema_3_builds_and_round_trips(payload_class):
+    payload = payload_class(**v3())
+
+    assert (payload.cadence, payload.cycle_count, payload.schedule_count) == ('weekly', 8, 2)
+    assert payload_class.model_validate_json(payload.model_dump_json()) == payload
+
+
+def test_schema_3_custom_cadence_with_no_cycle_count_builds(payload_class):
+    assert payload_class(**v3(cadence='custom', cycle_count=None)).cycle_count is None
+
+
+@pytest.mark.parametrize('field', ['cadence', 'schedule_count'])
+def test_schema_3_requires_cadence_and_schedule_count(payload_class, field):
+    values = v3()
+    del values[field]
+
+    with pytest.raises(ValidationError):
+        payload_class(**values)
+
+
+@pytest.mark.parametrize('values', [
+    {'cadence': 'monthly'}, {'cycle_count': 0}, {'schedule_count': -1}, {'schedule_count': 'two'},
+])
+def test_schema_3_refuses_bad_values(payload_class, values):
+    with pytest.raises(ValidationError):
+        payload_class(**v3(**values))
+
+
+def test_schema_3_schedule_count_zero_is_accepted(payload_class):
+    assert payload_class(**v3(schedule_count=0)).schedule_count == 0
+
+
+@pytest.mark.parametrize('field, value', [
+    ('frequency', {'kind': 'three_a_day'}), ('series_id', 'series-1'),
+])
+def test_schema_3_refuses_the_dropped_fields_with_a_value(payload_class, field, value):
+    with pytest.raises(ValueError, match=field):
+        payload_class(**v3(**{field: value}))
+
+
+@pytest.mark.parametrize('field', ['frequency', 'series_id'])
+def test_schema_3_accepts_the_dropped_fields_as_none(payload_class, field):
+    assert getattr(payload_class(**v3(**{field: None})), field) is None
+
+
+@pytest.mark.parametrize('version', [1, 2])
+def test_lower_schemas_still_parse_without_the_new_fields(payload_class, version):
+    payload = payload_class(schema_version=version, plan_id='plan-1', frequency={'kind': 'one_a_day'}, series_id='s')
+
+    assert (payload.cadence, payload.schedule_count, payload.series_id) == (None, None, 's')
+
+
+def test_schema_3_custom_cadence_with_a_cycle_count_is_refused(payload_class):
+    with pytest.raises(ValueError, match='cycle_count'):
+        payload_class(**v3(cadence='custom', cycle_count=8))
+
+
+def test_schema_3_weekly_cadence_with_a_cycle_count_builds(payload_class):
+    assert payload_class(**v3(cadence='weekly', cycle_count=8)).cycle_count == 8

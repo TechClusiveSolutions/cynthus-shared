@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class MealPlanUpdatedData(BaseModel):
@@ -20,4 +20,5 @@ class MealPlanUpdatedData(BaseModel):
     created_by: str | None = None
     visibility: Literal['workspace', 'private'] | None = None
     cadence: Literal['daily', 'weekly', 'yearly', 'custom'] | None = None
-    cycle_count: int | None = None
+    cycle_count: int | None = Field(default=None, ge=1)
+    schedule_count: int | None = Field(default=None, ge=0)

@@ -44,6 +44,10 @@ class PublicSubscription(AzureServiceBusSubscription):
   - Module: `subscription.core_api_signal_subscription`
   - Queue name: `cynthus-sub-core-api`
   - Consuming service: `cynthus-core-api`
+- `CoreMealSignalSubscription`
+  - Module: `subscription.core_meal_signal_subscription`
+  - Queue name: `cynthus-sub-core-meal`
+  - Consuming service: `cynthus-meal` (the meal module of `cynthus-core`)
 - `CoreCachePublicSubscription`
   - Module: `subscription.core_cache_public_subscription`
   - Queue name: *(see source)*

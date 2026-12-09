@@ -1,6 +1,6 @@
 # Meal Plan Signals (`public.meal.plan.*` and `internal.meal.plan.*`)
 
-A **meal plan** is a workspace-scoped schedule of meals across a defined horizon (week or month). Plans may be assembled manually or with Astri's assistance.
+A **meal plan** is a workspace-scoped plan with a start date, an end date and a cadence (`daily`, `weekly`, `yearly` or `custom`). The meals of a plan are set by its schedules; see [schedule.md](schedule.md). Plans may be assembled manually or with Astri's assistance.
 
 Plan roles, private plans and access requests follow ADR-015 in the `cynthus` repository. Dates on the wire are
 `YYYY-MM-DD` UTC dates. Role values are the five plan roles: `plan_viewer`, `plan_contributor`, `plan_manager`,
@@ -12,6 +12,16 @@ Payload schema 2 of `created`, `updated` and `deleted` adds six optional fields:
 cynthus-core) publishes these three signals, and `cynthus-audit` also consumes them. `schema_version` has no
 default on these three payloads: a schema 2 producer must send `2`. A schema 1 date must be at midnight; a
 date and time with any other time is refused.
+
+Payload schema 3 of `created`, `updated` and `deleted` describes a plan by cadence and schedules. It adds `cadence`
+(`daily`, `weekly`, `yearly` or `custom`), `cycle_count` (1 or more, null for a custom cadence) and
+`schedule_count` (0 or more). From schema 3 a payload must leave out `frequency`, `series_id` and `horizon` (a
+value is refused with a plain sentence), `cadence` and `schedule_count` are required on `created` and `deleted`,
+and both are optional on `updated`, where a changed field is listed in `updated_fields`. `horizon` is optional on
+the class so a schema 3 `created` payload can leave it out; below schema 3 it is still required. `meal_count` and
+`astri_assisted` stay as they are. The classes keep `frequency` and `series_id`, so a schema 1 or 2 message still
+parses exactly as before. Pydantic ignores unknown fields, so a consumer on an older class still reads a schema 3
+message.
 
 Each access decision is also published as a `public.decision.event_request.*` signal and cached; the meal module
 stores no decisions.
@@ -60,9 +70,9 @@ Reserved for the invitations sequence and not built: `public.meal.plan_invitatio
   - Example: `"plan_01HXYZABC"`
 - `horizon`
   - Type: `str`
-  - Required: Yes
-  - Default: none
-  - Description: The planning horizon.
+  - Required: Yes below schema 3; refused from schema 3
+  - Default: `null`
+  - Description: The planning horizon. Replaced by `cadence` and the dates at schema 3.
   - Example: `"week"` or `"month"`
 - `start_date`
   - Type: `date`
@@ -109,7 +119,7 @@ Reserved for the invitations sequence and not built: `public.meal.plan_invitatio
   - Example: `"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"`
 - `frequency`
   - Type: `dict`
-  - Required: No (schema 2)
+  - Required: No (schema 2; refused from schema 3)
   - Default: `null`
   - Description: The meal frequency.
   - Example: `{"kind": "three_a_day"}`
@@ -121,10 +131,30 @@ Reserved for the invitations sequence and not built: `public.meal.plan_invitatio
   - Example: `"workspace"`
 - `series_id`
   - Type: `str`
-  - Required: No (schema 2)
+  - Required: No (schema 2; refused from schema 3)
   - Default: `null`
   - Description: The recurrence series of the plan.
   - Example: `"5d6e7f80-9a1b-4c2d-8e3f-4a5b6c7d8e9f"`
+
+
+- `cadence`
+  - Type: `str`
+  - Required: Yes (schema 3)
+  - Default: `null`
+  - Description: `daily`, `weekly`, `yearly` or `custom`.
+  - Example: `"weekly"`
+- `cycle_count`
+  - Type: `int`
+  - Required: No (schema 3)
+  - Default: `null`
+  - Description: The number of cycles of the plan (1 or more); null for a custom cadence.
+  - Example: `8`
+- `schedule_count`
+  - Type: `int`
+  - Required: Yes (schema 3)
+  - Default: `null`
+  - Description: The number of schedules of the plan (0 or more).
+  - Example: `2`
 
 ### Wire example
 
@@ -155,6 +185,28 @@ Reserved for the invitations sequence and not built: `public.meal.plan_invitatio
     "meal_count": 14,
     "astri_assisted": true
   }
+}
+```
+
+A schema 3 payload:
+
+```json
+{
+  "schema_version": 3,
+  "observed_at": "2026-06-09T09:00:00.000000+00:00",
+  "metadata": {},
+  "plan_id": "plan_01HXYZABC",
+  "workspace_id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+  "owner_id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  "created_by": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  "visibility": "workspace",
+  "start_date": "2026-06-09",
+  "end_date": "2026-08-02",
+  "cadence": "weekly",
+  "cycle_count": 8,
+  "schedule_count": 2,
+  "meal_count": 0,
+  "astri_assisted": false
 }
 ```
 
@@ -224,7 +276,7 @@ Reserved for the invitations sequence and not built: `public.meal.plan_invitatio
   - Example: `"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"`
 - `frequency`
   - Type: `dict`
-  - Required: No (schema 2)
+  - Required: No (schema 2; refused from schema 3)
   - Default: `null`
   - Description: The meal frequency.
   - Example: `{"kind": "three_a_day"}`
@@ -236,10 +288,30 @@ Reserved for the invitations sequence and not built: `public.meal.plan_invitatio
   - Example: `"workspace"`
 - `series_id`
   - Type: `str`
-  - Required: No (schema 2)
+  - Required: No (schema 2; refused from schema 3)
   - Default: `null`
   - Description: The recurrence series of the plan.
   - Example: `"5d6e7f80-9a1b-4c2d-8e3f-4a5b6c7d8e9f"`
+
+
+- `cadence`
+  - Type: `str`
+  - Required: No (schema 3)
+  - Default: `null`
+  - Description: `daily`, `weekly`, `yearly` or `custom`.
+  - Example: `"weekly"`
+- `cycle_count`
+  - Type: `int`
+  - Required: No (schema 3)
+  - Default: `null`
+  - Description: The number of cycles of the plan (1 or more); null for a custom cadence.
+  - Example: `8`
+- `schedule_count`
+  - Type: `int`
+  - Required: No (schema 3)
+  - Default: `null`
+  - Description: The number of schedules of the plan (0 or more).
+  - Example: `2`
 
 ### Wire example
 
@@ -331,7 +403,7 @@ Reserved for the invitations sequence and not built: `public.meal.plan_invitatio
   - Example: `"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"`
 - `frequency`
   - Type: `dict`
-  - Required: No (schema 2)
+  - Required: No (schema 2; refused from schema 3)
   - Default: `null`
   - Description: The meal frequency.
   - Example: `{"kind": "three_a_day"}`
@@ -343,10 +415,30 @@ Reserved for the invitations sequence and not built: `public.meal.plan_invitatio
   - Example: `"workspace"`
 - `series_id`
   - Type: `str`
-  - Required: No (schema 2)
+  - Required: No (schema 2; refused from schema 3)
   - Default: `null`
   - Description: The recurrence series of the plan.
   - Example: `"5d6e7f80-9a1b-4c2d-8e3f-4a5b6c7d8e9f"`
+
+
+- `cadence`
+  - Type: `str`
+  - Required: Yes (schema 3)
+  - Default: `null`
+  - Description: `daily`, `weekly`, `yearly` or `custom`.
+  - Example: `"weekly"`
+- `cycle_count`
+  - Type: `int`
+  - Required: No (schema 3)
+  - Default: `null`
+  - Description: The number of cycles of the plan (1 or more); null for a custom cadence.
+  - Example: `8`
+- `schedule_count`
+  - Type: `int`
+  - Required: Yes (schema 3)
+  - Default: `null`
+  - Description: The number of schedules of the plan (0 or more).
+  - Example: `2`
 
 ### Wire example
 
@@ -386,16 +478,23 @@ Reserved for the invitations sequence and not built: `public.meal.plan_invitatio
 **Emitted by:** `cynthus-core-api`
 **Consumed by:** `cynthus-meal`, `cynthus-audit`
 
-**When:** A caller asks the meal module to create, get, list, update or delete a plan or a template, or to request, answer, change, revoke or leave a plan role. The caller token travels as a message property.
+**When:** A caller asks the meal module to create, get, list, update or delete a plan, a template or a schedule, or to request, answer, change, revoke or leave a plan role. The caller token travels as a message property.
 
 ### Payload fields
 
 Every payload also has `schema_version` (default 1), `observed_at` and `metadata`.
 
-- `operation`: one of `create`, `get`, `list`, `update`, `delete`, `template_create`, `template_get`, `template_list`, `template_update`, `template_delete`, `template_from_plan`, `plan_from_template`, `access_request`, `access_answer`, `access_change`, `access_revoke`, `access_leave`, `members_list`.
+- `operation`: one of `create`, `get`, `list`, `update`, `delete`, `template_create`, `template_get`, `template_list`, `template_update`, `template_delete`, `template_from_plan`, `plan_from_template`, `access_request`, `access_answer`, `access_change`, `access_revoke`, `access_leave`, `members_list`, `create_schedule`, `get_schedule`, `list_schedules`, `update_schedule`, `delete_schedule`.
 - `plan_id`: the plan, template or request the operation is about; null for create and list.
+- `schedule_id`: the schedule a schedule operation is about; null otherwise (schema 2).
 - `filters`: narrows a list; empty by default.
 - `data`: the fields to create or change with; empty by default.
+
+The five schedule operations need `schema_version` 2 or more (the default stays 1, so a plan caller is unchanged) and a
+`plan_id`. `get_schedule`, `update_schedule` and `delete_schedule` also need a `schedule_id`; `create_schedule` and
+`update_schedule` need non-empty `data`. A request that breaks one of these is refused with a plain sentence. Only `get_schedule`,
+`update_schedule` and `delete_schedule` accept a `schedule_id`; every other operation, including `create_schedule` and
+`list_schedules`, refuses it. At schema 3 a plan payload with a `custom` cadence refuses a `cycle_count`.
 
 ---
 
@@ -515,25 +614,6 @@ Every payload also has `schema_version` (default 1), `observed_at` and `metadata
 **Consumed by:** `cynthus-meal`
 
 **When:** Once a day. The meal module expires the pending access requests past their 5 days.
-
-### Payload fields
-
-Every payload also has `schema_version` (default 1), `observed_at` and `metadata`.
-
-- `due_on`: the UTC date of the tick.
-
----
-
-## `internal.meal.plan.recurrence_due`
-
-**Signal class:** `InternalMealPlanRecurrenceDueSignal`
-**Message class:** `MealPlanRecurrenceDueMessage`
-**Payload class:** `MealPlanDuePayload`
-
-**Emitted by:** `cynthus-scheduler`
-**Consumed by:** `cynthus-meal`
-
-**When:** Once a day. The meal module creates the next plan of each series 7 days before the current plan starts.
 
 ### Payload fields
 

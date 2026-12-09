@@ -7,7 +7,6 @@ from pydantic import ValidationError
 
 from cynthus.messaging.common import (
     InternalMealPlanAccessExpiryDueSignal,
-    InternalMealPlanRecurrenceDueSignal,
     PublicMealPlanAccessAnsweredSignal,
     PublicMealPlanAccessChangedSignal,
     PublicMealPlanAccessRequestedSignal,
@@ -29,7 +28,6 @@ from cynthus.messaging.component.meal import (
     MealPlanCreatedPayload,
     MealPlanDeletedPayload,
     MealPlanDuePayload,
-    MealPlanRecurrenceDueMessage,
     MealPlanRequestedMessage,
     MealPlanRequestedPayload,
     MealPlanRespondedMessage,
@@ -44,13 +42,12 @@ OWNER = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d'
 MEMBER = 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e'
 ROLES = ['plan_viewer', 'plan_contributor', 'plan_manager', 'plan_admin', 'plan_super_admin']
 
-# The catalog samples (cynthus docs/signals/signal-catalog.md), unchanged
+# The catalog samples (cynthus docs/signals/signal-catalog.md)
 SAMPLES = {
     'requested': {
         'schema_version': 1, 'operation': 'create', 'plan_id': None,
-        'data': {'name': 'School week', 'owner_id': None, 'duration': {'kind': 'week'},
-                 'frequency': {'kind': 'three_a_day'}, 'start_date': '2027-01-18',
-                 'recurrence': {'kind': 'repeat', 'count': 4}, 'place_id': None},
+        'data': {'name': 'School week', 'owner_id': None, 'cadence': 'weekly', 'cycle_count': 8,
+                 'start_date': '2027-01-18', 'end_date': '2027-03-14', 'place_id': None},
     },
     'responded': {
         'schema_version': 1, 'operation': 'create', 'status': 201,
@@ -77,7 +74,6 @@ SAMPLES = {
         'reason': 'revoked', 'revoked_by': OWNER,
     },
     'access_expiry_due': {'schema_version': 1, 'due_on': '2027-01-15'},
-    'recurrence_due': {'schema_version': 1, 'due_on': '2027-01-15'},
 }
 CREATED_V2 = {
     'schema_version': 2, 'plan_id': PLAN, 'workspace_id': WS, 'owner_id': OWNER, 'created_by': OWNER,
@@ -102,8 +98,6 @@ CASES = [
      MealPlanAccessRevokedMessage, 'access_revoked'),
     ('internal.meal.plan.access_expiry_due', InternalMealPlanAccessExpiryDueSignal, MealPlanDuePayload,
      MealPlanAccessExpiryDueMessage, 'access_expiry_due'),
-    ('internal.meal.plan.recurrence_due', InternalMealPlanRecurrenceDueSignal, MealPlanDuePayload,
-     MealPlanRecurrenceDueMessage, 'recurrence_due'),
 ]
 
 
@@ -117,7 +111,7 @@ def test_signal_renders_its_catalog_name(name, signal, payload, message, sample)
 @pytest.mark.parametrize('member, value', [
     ('ACCESS_REQUESTED', 'access_requested'), ('ACCESS_ANSWERED', 'access_answered'),
     ('ACCESS_CHANGED', 'access_changed'), ('ACCESS_REVOKED', 'access_revoked'),
-    ('ACCESS_EXPIRY_DUE', 'access_expiry_due'), ('RECURRENCE_DUE', 'recurrence_due'),
+    ('ACCESS_EXPIRY_DUE', 'access_expiry_due'),
 ])
 def test_new_action_values(member, value):
     assert SignalActionType[member].value == value
@@ -157,7 +151,7 @@ def test_access_requested_expiry_is_a_utc_datetime():
 
 
 def test_due_on_is_a_date():
-    assert MealPlanDuePayload.model_validate(SAMPLES['recurrence_due']).due_on == date(2027, 1, 15)
+    assert MealPlanDuePayload.model_validate(SAMPLES['access_expiry_due']).due_on == date(2027, 1, 15)
 
 
 @pytest.mark.parametrize('role', ROLES)
@@ -181,7 +175,7 @@ def test_both_revoke_reasons_are_accepted(reason):
     (MealPlanAccessChangedPayload, 'access_changed', 'previous_role', 'manager'),
     (MealPlanAccessRevokedPayload, 'access_revoked', 'reason', 'expired'),
     (MealPlanRequestedPayload, 'requested', 'operation', 'share'),
-    (MealPlanDuePayload, 'recurrence_due', 'due_on', 'tomorrow'),
+    (MealPlanDuePayload, 'access_expiry_due', 'due_on', 'tomorrow'),
 ])
 def test_unknown_values_are_refused(payload, sample, field, bad):
     with pytest.raises(ValidationError):
@@ -236,3 +230,16 @@ def test_decider_must_match_the_status(status, decided_by):
     with pytest.raises(ValidationError):
         MealPlanAccessAnsweredPayload.model_validate(
             {**SAMPLES["access_answered"], "status": status, "decided_by": decided_by})
+
+
+def test_the_recurrence_due_signal_is_gone():
+    import cynthus.messaging.common as common
+    import cynthus.messaging.component.meal as meal
+
+    assert not hasattr(common, 'InternalMealPlanRecurrenceDueSignal')
+    assert not hasattr(meal, 'MealPlanRecurrenceDueMessage')
+
+
+def test_the_access_expiry_due_signal_stays():
+    assert InternalMealPlanAccessExpiryDueSignal.name == 'internal.meal.plan.access_expiry_due'
+    assert MealPlanDuePayload.model_validate(SAMPLES['access_expiry_due']).due_on == date(2027, 1, 15)

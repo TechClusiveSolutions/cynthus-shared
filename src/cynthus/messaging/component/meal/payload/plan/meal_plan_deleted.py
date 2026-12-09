@@ -2,14 +2,16 @@
 
 from typing import Any, Dict, Optional
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .....common import SignalPayload
+from ..part.plan_cadence import PlanCadenceName
 from ..part.plan_role import PlanVisibilityName
+from ..part.plan_schema import check_plan_schema
 
 
 class MealPlanDeletedPayload(SignalPayload):
-    """Represents the payload part of a public.meal.plan.deleted signal message; schema 2 adds the owner, frequency, visibility and series"""
+    """Represents the payload part of a public.meal.plan.deleted signal message; schema 2 adds the owner, frequency, visibility and series; schema 3 replaces frequency and series with cadence and schedules"""
 
     plan_id: str = Field(..., description='The identifier of the removed meal plan')
 
@@ -18,4 +20,13 @@ class MealPlanDeletedPayload(SignalPayload):
     created_by: Optional[str] = Field(default=None, description='Who created the plan (schema 2)')
     frequency: Optional[Dict[str, Any]] = Field(default=None, description='The meal frequency, for example {"kind": "three_a_day"} (schema 2)')
     visibility: Optional[PlanVisibilityName] = Field(default=None, description='workspace or private (schema 2)')
-    series_id: Optional[str] = Field(default=None, description='The recurrence series of the plan (schema 2)')
+    series_id: Optional[str] = Field(default=None, description='The recurrence series of the plan (schema 2; refused from schema 3)')
+    cadence: Optional[PlanCadenceName] = Field(default=None, description='daily, weekly, yearly or custom (schema 3; required from schema 3)')
+    cycle_count: Optional[int] = Field(default=None, ge=1, description='The number of cycles of the plan; null for a custom cadence (schema 3)')
+    schedule_count: Optional[int] = Field(default=None, ge=0, description='The number of schedules of the plan (schema 3; required from schema 3)')
+
+    @model_validator(mode='after')
+    def _check_schema(self) -> 'MealPlanDeletedPayload':
+        check_plan_schema(self, ('cadence', 'schedule_count'))
+
+        return self

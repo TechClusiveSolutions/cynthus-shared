@@ -117,7 +117,6 @@ class MealPlanCreatedEventFactory(MealEventFactory):
 
     data = factory.LazyAttribute(lambda o: {
         'plan_id': str(o.resource.id_),
-        'horizon': o.resource.cadence.value,
         'start_date': o.resource.start_date.isoformat(),
         'end_date': o.resource.end_date.isoformat(),
         'meal_count': 0,
@@ -127,6 +126,7 @@ class MealPlanCreatedEventFactory(MealEventFactory):
         'created_by': str(o.resource.created_by),
         'cadence': o.resource.cadence.value,
         'cycle_count': o.resource.cycle_count,
+        'schedule_count': 0,
         'visibility': o.resource.visibility.value,
     })
 

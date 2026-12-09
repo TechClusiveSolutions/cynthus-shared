@@ -113,3 +113,36 @@ def test_cadence_and_cycle_count_are_kept(cadence, cycle_count):
 def test_old_fields_and_wrong_types_are_refused(extra):
     with pytest.raises(ValidationError):
         _make({**_DATA, **extra})
+
+
+def test_data_has_no_horizon_and_carries_the_schedule_count():
+    fields = MealPlanUpdatedData.model_fields
+
+    assert 'horizon' not in fields
+    assert 'schedule_count' in fields
+
+
+def test_a_horizon_is_refused():
+    with pytest.raises(ValidationError):
+        _make({**_DATA, 'horizon': 'week'})
+
+
+@pytest.mark.parametrize('count', [0, 3])
+def test_the_schedule_count_is_kept(count):
+    parsed = _make({**_DATA, 'schedule_count': count}).parsed_data(MealPlanUpdatedData)
+
+    assert parsed.schedule_count == count
+
+
+@pytest.mark.parametrize('count', [-1, 'two'])
+def test_a_bad_schedule_count_is_refused(count):
+    with pytest.raises(ValidationError):
+        _make({**_DATA, 'schedule_count': count})
+
+
+def test_a_cycle_count_of_zero_is_refused():
+    if 'cycle_count' not in MealPlanUpdatedData.model_fields:
+        pytest.skip('this data model has no cycle_count')
+
+    with pytest.raises(ValidationError, match='cycle_count'):
+        _make({**_DATA, 'cycle_count': 0})
