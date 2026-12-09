@@ -126,16 +126,16 @@ def test_schema_3_schedule_count_zero_is_accepted(payload_class):
 
 
 @pytest.mark.parametrize('field, value', [
-    ('frequency', {'kind': 'three_a_day'}), ('series_id', 'series-1'),
+    ('frequency', {'kind': 'three_a_day'}), ('series_id', 'series-1'), ('horizon', 'week'),
 ])
 def test_schema_3_refuses_the_dropped_fields_with_a_value(payload_class, field, value):
     with pytest.raises(ValueError, match=field):
         payload_class(**v3(**{field: value}))
 
 
-@pytest.mark.parametrize('field', ['frequency', 'series_id'])
+@pytest.mark.parametrize('field', ['frequency', 'series_id', 'horizon'])
 def test_schema_3_accepts_the_dropped_fields_as_none(payload_class, field):
-    assert getattr(payload_class(**v3(**{field: None})), field) is None
+    assert getattr(payload_class(**v3(**{field: None})), field, None) is None
 
 
 @pytest.mark.parametrize('version', [1, 2])
@@ -152,3 +152,38 @@ def test_schema_3_custom_cadence_with_a_cycle_count_is_refused(payload_class):
 
 def test_schema_3_weekly_cadence_with_a_cycle_count_builds(payload_class):
     assert payload_class(**v3(cadence='weekly', cycle_count=8)).cycle_count == 8
+
+
+def test_schema_2_still_ignores_a_horizon(payload_class):
+    values = {'schema_version': 2, 'plan_id': 'plan-1', 'horizon': 'week'}
+    if 'updated' in payload_class.__name__.lower():
+        values['updated_fields'] = ['name']
+
+    assert not hasattr(payload_class(**values), 'horizon')
+
+
+def test_schema_3_still_ignores_an_unrelated_unknown_field(payload_class):
+    assert not hasattr(payload_class(**v3(future='x')), 'future')
+
+
+def test_a_string_schema_version_still_fails_normally(payload_class):
+    with pytest.raises(ValidationError):
+        payload_class(**v3(schema_version='three', horizon='week'))
+
+
+@pytest.mark.parametrize('version', ['3', 3.0])
+@pytest.mark.parametrize('field, value', [
+    ('frequency', {'kind': 'three_a_day'}), ('series_id', 'series-1'), ('horizon', 'week'),
+])
+def test_a_schema_version_that_converts_to_3_refuses_the_dropped_fields(payload_class, version, field, value):
+    with pytest.raises(ValueError, match=field):
+        payload_class(**v3(schema_version=version, **{field: value}))
+
+
+@pytest.mark.parametrize('version', ['2', 2.0])
+def test_a_schema_version_that_converts_to_2_still_ignores_a_horizon(payload_class, version):
+    values = {'schema_version': version, 'plan_id': 'plan-1', 'horizon': 'week'}
+    if 'updated' in payload_class.__name__.lower():
+        values['updated_fields'] = ['name']
+
+    assert payload_class(**values).schema_version == 2

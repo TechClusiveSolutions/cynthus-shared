@@ -136,7 +136,6 @@ Reserved for the invitations sequence and not built: `public.meal.plan_invitatio
   - Description: The recurrence series of the plan.
   - Example: `"5d6e7f80-9a1b-4c2d-8e3f-4a5b6c7d8e9f"`
 
-
 - `cadence`
   - Type: `str`
   - Required: Yes (schema 3)
@@ -293,7 +292,6 @@ A schema 3 payload:
   - Description: The recurrence series of the plan.
   - Example: `"5d6e7f80-9a1b-4c2d-8e3f-4a5b6c7d8e9f"`
 
-
 - `cadence`
   - Type: `str`
   - Required: No (schema 3)
@@ -419,7 +417,6 @@ A schema 3 payload:
   - Default: `null`
   - Description: The recurrence series of the plan.
   - Example: `"5d6e7f80-9a1b-4c2d-8e3f-4a5b6c7d8e9f"`
-
 
 - `cadence`
   - Type: `str`

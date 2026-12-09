@@ -7,7 +7,7 @@ from pydantic import Field, model_validator
 from .....common import SignalPayload
 from ..part.plan_cadence import PlanCadenceName
 from ..part.plan_role import PlanVisibilityName
-from ..part.plan_schema import check_plan_schema
+from ..part.plan_schema import check_plan_schema, refuse_retired_input
 
 
 class MealPlanDeletedPayload(SignalPayload):
@@ -24,6 +24,11 @@ class MealPlanDeletedPayload(SignalPayload):
     cadence: Optional[PlanCadenceName] = Field(default=None, description='daily, weekly, yearly or custom (schema 3; required from schema 3)')
     cycle_count: Optional[int] = Field(default=None, ge=1, description='The number of cycles of the plan; null for a custom cadence (schema 3)')
     schedule_count: Optional[int] = Field(default=None, ge=0, description='The number of schedules of the plan (schema 3; required from schema 3)')
+
+    @model_validator(mode='before')
+    @classmethod
+    def _refuse_retired(cls, data: Any) -> Any:
+        return refuse_retired_input(data)
 
     @model_validator(mode='after')
     def _check_schema(self) -> 'MealPlanDeletedPayload':

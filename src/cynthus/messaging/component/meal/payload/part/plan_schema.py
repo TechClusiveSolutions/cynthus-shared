@@ -2,8 +2,13 @@
 
 from typing import Any, Iterable
 
+from pydantic import TypeAdapter, ValidationError
+
 PLAN_SCHEMA_CADENCE = 3
 """The payload schema that describes a plan by cadence and schedules instead of frequency, series and horizon"""
+
+_SCHEMA_VERSION = TypeAdapter(int)
+"""Reads a raw schema_version the way the payload field does, so '3' and 3.0 count as 3"""
 
 RETIRED_PLAN_FIELDS = ('frequency', 'series_id', 'horizon')
 """The fields a payload of schema 3 or more must leave out"""
@@ -25,3 +30,20 @@ def check_plan_schema(payload: Any, required: Iterable[str]) -> None:
     for name in required:
         if getattr(payload, name) is None:
             raise ValueError(f'schema {PLAN_SCHEMA_CADENCE} needs {name}')
+
+
+def refuse_retired_input(data: Any) -> Any:
+    """Raise ``ValueError`` when raw input of schema 3 or more carries a retired field, even on a class that has no such field"""
+
+    if isinstance(data, dict):
+        try:
+            version = _SCHEMA_VERSION.validate_python(data.get('schema_version'))
+        except ValidationError:
+            return data
+
+        if version >= PLAN_SCHEMA_CADENCE:
+            for name in RETIRED_PLAN_FIELDS:
+                if data.get(name) is not None:
+                    raise ValueError(f'schema {PLAN_SCHEMA_CADENCE} no longer carries {name}; leave it out')
+
+    return data
