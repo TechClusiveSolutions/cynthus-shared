@@ -20,8 +20,9 @@ value is refused with a plain sentence), `cadence` and `schedule_count` are requ
 and both are optional on `updated`, where a changed field is listed in `updated_fields`. `horizon` is optional on
 the class so a schema 3 `created` payload can leave it out; below schema 3 it is still required. `meal_count` and
 `astri_assisted` stay as they are. The classes keep `frequency` and `series_id`, so a schema 1 or 2 message still
-parses exactly as before. Pydantic ignores unknown fields, so a consumer on an older class still reads a schema 3
-message.
+parses exactly as before. This release is breaking for consumers still on 0.21.0: their `created` class requires
+`horizon`, so they cannot read a schema 3 `created` message, and they must upgrade with the producers. Schema 3
+`updated` and `deleted` messages still parse on the older classes, which ignore the new fields.
 
 Each access decision is also published as a `public.decision.event_request.*` signal and cached; the meal module
 stores no decisions.
